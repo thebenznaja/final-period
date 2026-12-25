@@ -127,9 +127,9 @@ FP.UI = {
           FP.h('header', {}, FP.h('h2', {}, 'คณะ' + f.name), FP.h('p', {}, f.role + ' · ถนัดวิชา ' + f.subjects.map(s => FP.SUBJECTS[s].name).join(' และ '))),
           FP.h('div', { class: 'facdetail' },
             FP.h('div', { class: 'stats' }, Object.keys(FP.STATS).map(k => FP.h('div', {}, FP.h('span', {}, FP.STATS[k]), FP.UI.bar('st', f.base[k], max[k], FP.STATS[k]), FP.h('b', {}, String(f.base[k])))),
-              FP.h('p', {}, FP.h('b', {}, 'สกิลประจำคณะ: ' + f.core.name), ' ', f.core.desc)),
+              FP.h('p', {}, FP.h('b', {}, 'สกิลประจำคณะ: ' + f.core.name), ' ', f.core.desc), FP.h('p', {}, FP.h('em', {}, 'ช่วยตอบ '), FP.h('b', {}, FP.ASSIST[id].core.name), ' ', FP.ASSIST[id].core.desc)),
             FP.h('div', { class: 'lines' }, f.lines.map((l, i) => FP.h('section', {}, FP.h('h3', {}, l.name), FP.h('p', {}, l.role),
-              FP.h('ul', {}, l.skills.map(s => FP.h('li', {}, FP.h('b', {}, `Lv ${s.lv} ${s.name}`), ' ', s.desc))),
+              FP.h('ul', {}, FP.h('li', {}, FP.h('em', {}, 'ช่วยตอบ '), FP.h('b', {}, `Lv 2 ${FP.ASSIST[id].lines[i].name}`), ' ', FP.ASSIST[id].lines[i].desc), l.skills.map(s => FP.h('li', {}, FP.h('b', {}, `Lv ${s.lv} ${s.name}`), ' ', s.desc))),
               FP.h('button', { class: i ? '' : 'main', onclick: () => { FP.sfx('up'); FP.UI.pop(el); done({ fac: id, line: i }); } }, 'เลือก' + l.name))))),
           FP.h('footer', {}, back));
         FP.UI.top.cancel = list; FP.UI.focus(el.querySelector('.lines .main')); el.scrollTop = 0;

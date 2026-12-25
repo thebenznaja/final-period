@@ -21,7 +21,7 @@ FP.Menu = {
     return FP.S.party.map(c => {
       const s = FP.Char.stats(c);
       return this.card(c, h('p', {}, ['str', 'mag', 'def', 'res', 'wit'].map(k => `${FP.STATS[k]} ${s[k]}`).join(' · ')),
-        h('ul', { class: 'sk' }, FP.Char.skills(c, true).map(k => h('li', { class: k.lv > c.lv ? 'off' : '' }, h('b', {}, k.name), ` สมาธิ ${k.mp} · ${k.desc}`, k.lv > c.lv ? ` (ปลดล็อก Lv ${k.lv})` : ''))));
+        h('ul', { class: 'sk' }, [...FP.Char.assists(c, true), ...FP.Char.skills(c, true)].map(k => h('li', { class: k.lv > c.lv ? 'off' : '' }, k.do ? h('em', {}, 'ช่วยตอบ ') : null, h('b', {}, k.name), ` สมาธิ ${k.mp} · ${k.desc}`, k.lv > c.lv ? ` (ปลดล็อก Lv ${k.lv})` : ''))));
     });
   },
   items(redo) {

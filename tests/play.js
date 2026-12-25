@@ -24,7 +24,7 @@ fs.mkdirSync(OUT, { recursive: true });
     if (el.classList.contains('page')) { const L = q('.lines button.main'); if (L) { L.click(); return 'line'; } const f = el.querySelectorAll('.fac'); if (f.length) { const n = FP.S.party.length === 1 && !FP.S.flags.firstFoe ? 0 : [3, 4, 1][FP.S.party.length - 1]; f[n].click(); return 'fac'; } if (q('.report')) return 'END'; if (q('nav')) { q('.close').click(); return 'closed'; } }
     if (el.classList.contains('battle')) {
       const o = [...el.querySelectorAll('.opt')], live = o.filter(vis);
-      if (live.length) { const v = o.map(x => x.querySelector('span').textContent), b = FP.__b; const i = window.__lose ? o.findIndex((x, k) => vis(x) && k !== b.q.answer) : Math.random() < .85 ? b.q.answer : o.indexOf(live[0]); if (vis(o[i])) o[i].click(); return 'answer'; }
+      if (live.length) { const as = [...el.querySelectorAll('.assist')].filter(vis); if (as.length && !window.__lose && Math.random() < .35) { const a = FP.pick(as); (window.__as ||= new Set()).add(a.querySelector('strong span').textContent); a.click(); return 'assist'; } const v = o.map(x => x.querySelector('span').textContent), b = FP.__b; const i = window.__lose ? o.findIndex((x, k) => vis(x) && k !== b.q.answer) : Math.random() < .85 ? b.q.answer : o.indexOf(live[0]); if (vis(o[i])) o[i].click(); return 'answer'; }
       const c = [...el.querySelectorAll('.cmd')].filter(vis); if (c.length) { const sk = c.find(x => x.textContent.startsWith('สกิล') && Math.random() < .5); (sk || (c.length > 1 && !el.querySelector('.back') ? c[0] : FP.pick(c))).click(); return 'cmd'; }
       const m = q('.panel .main'); if (m) { m.click(); return 'tap'; }
     }
@@ -76,6 +76,6 @@ fs.mkdirSync(OUT, { recursive: true });
   await pg.evaluate(lose => { FP.heal(); if (lose) { window.__lose = 1; FP.S.party.forEach(c => c.hp = 1); } }, !!process.env.LOSE); let end = await go('hall1', 'd');
   for (let i = 0; i < 6 && end !== 'END'; i++) { end = await go('hallBig', 'k').catch(e => { throw e; }); if (end === 'other') { for (const [m, c] of [['room45', 'a'], ['hall3', 'z'], ['hall2', 'y'], ['hall1', 'd']]) if (await pg.evaluate(() => FP.S.map) === m) await go(m, c); await pg.evaluate(() => FP.heal()); } }
   await shot('11-ending'); console.log('จบ', end, 'แพ้', await pg.evaluate(() => window.__lost || 0), 'ครั้ง', await flags());
-  console.log('ล้นจอ:', await pg.evaluate(() => [...(window.__wide || [])])); console.log('error:', errs);
+  console.log('ล้นจอ:', await pg.evaluate(() => [...(window.__wide || [])])); console.log('สกิลช่วยตอบที่ใช้:', await pg.evaluate(() => [...(window.__as || [])].join(', '))); console.log('error:', errs);
   await br.close(); srv.close(); process.exit(errs.length || end !== 'END' ? 1 : 0);
 })().catch(e => { console.error('ล้มเหลว:', e.message); process.exit(1); });

@@ -47,7 +47,7 @@ FP.startBattle = async function (group, opt = {}) {
 FP.result = async function (b, r) {
   const S = FP.S, h = FP.h, w = FP.reward(b, r), ups = [];
   S.coins += w.coin; w.drops.forEach(d => S.bag[d] = (S.bag[d] || 0) + 1);
-  S.party.forEach(c => { const o = c.lv; if (FP.Char.gain(c, w.exp)) { const sk = FP.Char.skills(c).filter(s => s.lv > o).map(s => s.name); ups.push(`${c.name} ขึ้นเป็น Lv ${c.lv}` + (sk.length ? ` ได้สกิล ${sk.join(', ')}` : '')); } });
+  S.party.forEach(c => { const o = c.lv; if (FP.Char.gain(c, w.exp)) { const sk = [...FP.Char.assists(c), ...FP.Char.skills(c)].filter(s => s.lv > o).map(s => s.name); ups.push(`${c.name} ขึ้นเป็น Lv ${c.lv}` + (sk.length ? ` ได้สกิล ${sk.join(', ')}` : '')); } });
   FP.sfx('up'); FP.save();
   await FP.UI.ask('ชนะแล้ว!', [
     h('div', { class: 'grade' }, h('b', {}, w.grade), h('span', {}, `ตอบถูก ${w.ok} จาก ${w.n} ข้อ`)),
