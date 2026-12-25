@@ -106,7 +106,7 @@ FP.UI = {
   },
   bar: (cls, v, max, label) => FP.h('div', { class: 'bar ' + cls, role: 'img', 'aria-label': `${label} ${v} จาก ${max}` }, FP.h('i', { style: `width:${FP.clamp(v / max * 100, 0, 100)}%` })),
 
-  /* เลือกคณะและสาย */
+  /* เลือกคณะ */
   faculty(charId, name) {
     return new Promise(done => {
       const apt = FP.CHARS[charId].apt, taken = FP.S.party.filter(c => c.id !== charId).map(c => c.fac), max = { hp: 130, mp: 50, str: 17, mag: 18, def: 13, res: 14, wit: 15 };
@@ -127,12 +127,10 @@ FP.UI = {
           FP.h('header', {}, FP.h('h2', {}, 'คณะ' + f.name), FP.h('p', {}, f.role + ' · ถนัดวิชา ' + f.subjects.map(s => FP.SUBJECTS[s].name).join(' และ '))),
           FP.h('div', { class: 'facdetail' },
             FP.h('div', { class: 'stats' }, Object.keys(FP.STATS).map(k => FP.h('div', {}, FP.h('span', {}, FP.STATS[k]), FP.UI.bar('st', f.base[k], max[k], FP.STATS[k]), FP.h('b', {}, String(f.base[k])))),
-              FP.h('p', {}, FP.h('b', {}, 'สกิลประจำคณะ: ' + f.core.name), ' ', f.core.desc), FP.h('p', {}, FP.h('em', {}, 'ช่วยตอบ '), FP.h('b', {}, FP.ASSIST[id].core.name), ' ', FP.ASSIST[id].core.desc)),
-            FP.h('div', { class: 'lines' }, f.lines.map((l, i) => FP.h('section', {}, FP.h('h3', {}, l.name), FP.h('p', {}, l.role),
-              FP.h('ul', {}, FP.h('li', {}, FP.h('em', {}, 'ช่วยตอบ '), FP.h('b', {}, `Lv 2 ${FP.ASSIST[id].lines[i].name}`), ' ', FP.ASSIST[id].lines[i].desc), l.skills.map(s => FP.h('li', {}, FP.h('b', {}, `Lv ${s.lv} ${s.name}`), ' ', s.desc))),
-              FP.h('button', { class: i ? '' : 'main', onclick: () => { FP.sfx('up'); FP.UI.pop(el); done({ fac: id, line: i }); } }, 'เลือก' + l.name))))),
-          FP.h('footer', {}, back));
-        FP.UI.top.cancel = list; FP.UI.focus(el.querySelector('.lines .main')); el.scrollTop = 0;
+              FP.h('p', {}, 'เรียนได้ทุกท่าในคณะนี้ด้วยแต้มสกิล เลือกเองว่าจะเก่งด้านไหน แต่เรียนท่าของคณะอื่นไม่ได้')),
+            FP.h('div', { class: 'lines' }, ['ท่าโจมตี', 'ท่าช่วยทีม', 'ท่าอัญเชิญ', 'ช่วยตอบคำถาม'].map(g => FP.h('section', {}, FP.h('h3', {}, g), FP.h('ul', {}, FP.Char.tree(id).filter(s => FP.Grow.group(s) === g).map(s => FP.h('li', {}, FP.h('b', {}, s.core ? s.name : `Lv ${s.lv} ${s.name}`), s.core ? FP.h('em', {}, ' มีตั้งแต่แรก') : null, ' ', s.desc))))))),
+          FP.h('footer', {}, FP.h('button', { class: 'main', onclick: () => { FP.sfx('up'); FP.UI.pop(el); done({ fac: id }); } }, 'เลือกคณะ' + f.name), back));
+        FP.UI.top.cancel = list; FP.UI.focus(el.querySelector('footer .main')); el.scrollTop = 0;
       };
       FP.UI.push(el); list();
     });

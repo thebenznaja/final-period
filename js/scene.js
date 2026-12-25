@@ -35,12 +35,12 @@ FP.Scene = {
       async shake() { if (FP.calmMotion || s.skipping) return; el.classList.add('shake'); await FP.sleep(400); el.classList.remove('shake'); },
       sfx: n => { if (!s.skipping) FP.sfx(n); }, wait: ms => s.skipping ? null : FP.sleep(ms),
       async choice(q, opts) { s.skipping = false; return FP.UI.ask(q, null, opts, opts.length - 1); },
-      async faculty(id) { s.skipping = false; box.hidden = true; const c = FP.S.party.find(p => p.id === id), r = await FP.UI.faculty(id, c.name); Object.assign(c, r); const st = FP.Char.stats(c); c.hp = st.hp; c.mp = st.mp; FP.UI.focus(next); },
+      async faculty(id) { s.skipping = false; box.hidden = true; const c = FP.S.party.find(p => p.id === id), r = await FP.UI.faculty(id, c.name); Object.assign(c, FP.Char.make(id, c.name, r.fac)); await FP.Grow.open(id); FP.UI.focus(next); },
       async join(id) {
         if (FP.S.party.some(c => c.id === id)) return;
         s.skipping = false; box.hidden = true; const n = FP.CHARS[id].name, r = await FP.UI.faculty(id, n);
-        FP.S.party.push(FP.Char.make(id, n, r.fac, r.line, FP.S.party[0].lv)); FP.S.party[FP.S.party.length - 1].exp = FP.S.party[0].exp;
-        FP.sfx('up'); FP.UI.focus(next); await line('', null, `${n} เข้าร่วมทีม! คณะ${FP.FACULTIES[r.fac].name} (${FP.FACULTIES[r.fac].lines[r.line].name})`);
+        FP.S.party.push(FP.Char.make(id, n, r.fac)); // เพื่อนใหม่เริ่ม Lv 1 เสมอ แล้วได้ EXP เพิ่มจนตามทัน
+        FP.sfx('up'); FP.UI.focus(next); await line('', null, `${n} เข้าร่วมทีม! คณะ${FP.FACULTIES[r.fac].name} เริ่มที่ Lv 1 และจะได้ EXP เพิ่มจนกว่าจะตามคุณทัน`); await FP.Grow.open(id); FP.UI.focus(next);
       },
       async fight(group, opt = {}) { s.skipping = false; box.hidden = true; const r = await FP.startBattle(group, { noFlee: true, ...opt }); if (!r.won) throw FP.LOST; FP.mode = 'scene'; FP.UI.focus(next); return true; },
       then(f) { after = f; },

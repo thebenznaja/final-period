@@ -12,9 +12,11 @@ FP.DIFF = {
 };
 
 FP.COUNTER = n => 1 + (n - 1) * .14; // ความแรงของการสวน: ทีมยิ่งใหญ่ศัตรูยิ่งสวนแรง ทีมเต็มจึงไม่ง่ายเกินไป
+/* ท่ารวมทีม: ใช้พลังทีมเต็ม 100 ทุกคนที่ยังสู้ไหวโจมตีพร้อมกัน */
+FP.TEAM = { gain: 9, streak: 4, name: n => n < 3 ? 'แท็กทีม' : 'AVENGERS รวมพลัง', id: n => n < 3 ? 'tag' : 'av' + Math.min(4, n), pow: n => n < 3 ? 2.4 : 2 };
 FP.Battle = class {
   constructor(o) { // {party, group, bag, used, dream, diff, edu, area, first, tutorial}
-    Object.assign(this, { bag: {}, used: {}, dream: 0, diff: 'normal', edu: 'sec', area: 1, first: false }, o);
+    Object.assign(this, { bag: {}, used: {}, dream: 0, tp: 0, diff: 'normal', edu: 'sec', area: 1, first: false }, o);
     this.allies = o.party.map(c => {
       const st = FP.Char.stats(c);
       return { side: 'ally', ref: c, id: c.id, name: c.name, st, hp: c.hp, mp: c.mp, mhp: st.hp, mmp: st.mp, fx: {}, shield: 0, asked: false, cd: {} };
@@ -49,7 +51,7 @@ FP.Battle = class {
       await this.tick();
     }
     for (const u of this.allies) { u.ref.hp = Math.max(0, u.hp); u.ref.mp = u.mp; }
-    return { won: this.won, fled: this.fled, dream: this.dream, best: this.best, log: this.log, rounds: this.round };
+    return { won: this.won, fled: this.fled, dream: this.dream, tp: this.tp, best: this.best, log: this.log, rounds: this.round };
   }
 
   /* ---------- คำถามและการชิงตอบ ---------- */
@@ -145,7 +147,7 @@ FP.Battle = class {
     this.fast = false; this.dreamed = false;
     const done = won => {
       this.log.push({ q, ok: won && !slip });
-      if (won) { this.right++; this.combo++; this.best = Math.max(this.best, this.combo); }
+      if (won) { this.right++; this.combo++; if (this.allies.length > 1) this.tp = Math.min(100, this.tp + FP.TEAM.gain + (this.combo > 2 ? FP.TEAM.streak : 0)); this.best = Math.max(this.best, this.combo); }
       else { this.combo = 0; this.dream = Math.min(100, this.dream + 12); }
       if (this.slow > 0) this.slow--;
       return won;
@@ -210,12 +212,18 @@ FP.Battle = class {
       this.expertHit = q.own ? 1.25 : 1;
       if (c.type === 'attack') await this.act(u, { name: 'โจมตี', t: 'foe', k: FP.FACULTIES[u.ref.fac].atk === 'str' ? 'phys' : 'mag', pow: 1, el: 'phys' }, c.target);
       if (c.type === 'skill') { u.mp -= c.skill.mp; await this.act(u, c.skill, c.target); }
+      if (c.type === 'team') { const s = this.teamSkill(u); if (s && this.tp >= 100) { this.tp = 0; await this.act(u, s); } }
       if (c.type === 'item') { this.bag[c.item]--; await this.useItem(u, FP.ITEMS[c.item], c.target); }
       if (c.type === 'guard') { u.fx.guard = 1; u.mp = Math.min(u.mmp, u.mp + 5); await this.v.fx({ t: 'guard', u }); }
       this.expertHit = 1;
       await this.checkPhase();
       if (this.over) return;
     }
+  }
+  mates(u) { return [u, ...this.live(this.allies).filter(x => x !== u && !x.fx.sleep && !x.fx.absent)]; }
+  teamSkill(u) { // null เมื่อเหลือคนเดียว
+    const M = this.mates(u), n = M.length; if (n < 2) return null;
+    return { id: FP.TEAM.id(n), name: FP.TEAM.name(n), t: 'foes', k: 'team', members: M, desc: `${M.map(x => x.name).join(' × ')} โจมตีศัตรูทุกตัวพร้อมกัน` };
   }
   targets(u, s, target) {
     const mine = u.side === 'ally' ? this.allies : this.foes, their = u.side === 'ally' ? this.foes : this.allies;
@@ -231,6 +239,10 @@ FP.Battle = class {
     const by = s.by ? u.st[s.by] : u.st.mag;
     if (s.slow) { this.slow = Math.max(this.slow, s.slow); await this.v.fx({ t: 'note', text: 'ศัตรูคิดช้าลง' }); }
     if (s.hint) { this.hint += s.hint; await this.v.fx({ t: 'note', text: `ตัดตัวเลือกผิดให้ ${s.hint} ข้อถัดไป` }); }
+    if (s.members) for (const m of s.members) {
+      const f = FP.FACULTIES[m.ref.fac];
+      for (const x of T) if (x.hp > 0) await this.hit(m, x, { k: f.atk === 'str' ? 'phys' : 'mag', pow: FP.TEAM.pow(s.members.length), el: f.core.el || 'light' });
+    }
     for (const x of T) {
       if (s.k === 'phys' || s.k === 'mag') {
         for (let i = 0; i < (s.hits || 1) && x.hp > 0; i++) await this.hit(u, x, s);
@@ -247,6 +259,7 @@ FP.Battle = class {
       if (s.team.shield) { x.shield = Math.round(by * s.team.shield * 2); await this.v.fx({ t: 'shield', u: x, n: x.shield }); }
       for (const [name, n, p] of s.team.fx || []) await this.status(x, name, n, p);
     }
+    for (const [name, n, p] of s.me || []) await this.status(u, name, n, p);
     if (s.burn) for (const x of this.live(this.foes)) await this.hit(u, x, s.burn);
     await this.v.fx({ t: 'end' });
   }
@@ -258,7 +271,7 @@ FP.Battle = class {
     await this.v.fx({ t: 'status', u: x, name });
   }
   async hit(u, x, s) {
-    const f = u.fx, atk = s.k === 'phys' ? u.st.str : u.st.mag, d = s.k === 'phys' ? x.st.def : x.st.res;
+    const f = u.fx, atk = u.st[s.atk || (s.k === 'phys' ? 'str' : 'mag')], d = s.k === 'phys' ? x.st.def : x.st.res;
     let n = atk * s.pow * 2.1 * 50 / (50 + d * 1.6) * FP.rf(.92, 1.08);
     if (f.atkUp) n *= 1.3; if (f.atkDown) n *= .72;
     if (x.fx.defUp) n *= .7; if (x.fx.defDown) n *= 1.3; if (x.fx.guard) n *= .5; if (x.fx.stun) n *= 1.4;

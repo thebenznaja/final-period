@@ -21,11 +21,11 @@ fs.mkdirSync(OUT, { recursive: true });
     const scroll = document.documentElement.scrollWidth > innerWidth || [...el.querySelectorAll('.panel,.box,.page,.dialog')].some(e => e.scrollWidth > e.clientWidth + 1); if (scroll) (window.__wide ||= new Set()).add(el.className);
     if (el.classList.contains('scene')) { window.__s = (q('.scene.full') || el.classList.contains('full')) && q('.cg [data-id]')?.dataset.id; q('.next').click(); return 'scene:' + (window.__s || ''); }
     if (el.classList.contains('modal')) { const t = q('h2').textContent; if (/สติหลุดลอย/.test(t)) { window.__lost = (window.__lost || 0) + 1; window.__lose = 0; } q('button.main, button').click(); return 'modal:' + t; }
-    if (el.classList.contains('page')) { const L = q('.lines button.main'); if (L) { L.click(); return 'line'; } const f = el.querySelectorAll('.fac'); if (f.length) { const n = FP.S.party.length === 1 && !FP.S.flags.firstFoe ? 0 : [3, 4, 1][FP.S.party.length - 1]; f[n].click(); return 'fac'; } if (q('.report')) return 'END'; if (q('nav')) { q('.close').click(); return 'closed'; } }
+    if (el.classList.contains('page')) { const L = q('.lines') && q('footer button.main'); if (L) { L.click(); return 'fac'; } if (q('.gsec')) { const v = [...el.querySelectorAll('.gcard button, .gstats button')].filter(vis); if (v.length) { FP.pick(v).click(); (window.__up = (window.__up || 0) + 1); return 'up'; } q('.close').click(); return 'closed'; } const f = el.querySelectorAll('.fac'); if (f.length) { const n = FP.S.party.length === 1 && !FP.S.flags.firstFoe ? 0 : [3, 4, 1][FP.S.party.length - 1]; f[n].click(); return 'fac'; } if (q('.report')) return 'END'; if (q('nav')) { q('.close').click(); return 'closed'; } }
     if (el.classList.contains('battle')) {
       const o = [...el.querySelectorAll('.opt')], live = o.filter(vis);
       if (live.length) { const as = [...el.querySelectorAll('.assist')].filter(vis); if (as.length && !window.__lose && Math.random() < .35) { const a = FP.pick(as); (window.__as ||= new Set()).add(a.querySelector('strong span').textContent); a.click(); return 'assist'; } const v = o.map(x => x.querySelector('span').textContent), b = FP.__b; const i = window.__lose ? o.findIndex((x, k) => vis(x) && k !== b.q.answer) : Math.random() < .85 ? b.q.answer : o.indexOf(live[0]); if (vis(o[i])) o[i].click(); return 'answer'; }
-      const c = [...el.querySelectorAll('.cmd')].filter(vis); if (c.length) { const sk = c.find(x => x.textContent.startsWith('สกิล') && Math.random() < .5); (sk || (c.length > 1 && !el.querySelector('.back') ? c[0] : FP.pick(c))).click(); return 'cmd'; }
+      const c = [...el.querySelectorAll('.cmd')].filter(vis); if (c.length) { const tm = c.find(x => x.classList.contains('team')); if (tm) { (window.__team ||= {})[tm.firstChild.textContent] = 1; tm.click(); return 'team'; } const sk = c.find(x => x.textContent.startsWith('สกิล') && Math.random() < .5); (sk || (c.length > 1 && !el.querySelector('.back') ? c[0] : FP.pick(c))).click(); return 'cmd'; }
       const m = q('.panel .main'); if (m) { m.click(); return 'tap'; }
     }
     return 'wait';
@@ -33,12 +33,12 @@ fs.mkdirSync(OUT, { recursive: true });
   await pg.evaluate(() => { const C = FP.Battle; FP.Battle = class extends C { constructor(o) { super(o); FP.__b = this; } }; });
   const settle = async (lim = 9000) => { // เล่นจนกลับมาเดินได้
     for (let i = 0; i < lim; i++) {
-      const st = await pg.evaluate(() => FP.UI.top ? FP.UI.top.el.className + '|' + (FP.UI.top.el.querySelector('.opt:not(:disabled)') ? 'q' : FP.UI.top.el.querySelector('.cmd') ? 'c' : '') + '|' + (FP.UI.top.el.querySelector('.fac') ? 'f' : FP.UI.top.el.querySelector('.lines') ? 'd' : '') : FP.mode);
+      const st = await pg.evaluate(() => FP.UI.top ? FP.UI.top.el.className + '|' + (FP.UI.top.el.querySelector('.opt:not(:disabled)') ? 'q' : FP.UI.top.el.querySelector('.cmd') ? 'c' : '') + '|' + (FP.UI.top.el.querySelector('.gsec') ? 'g' : FP.UI.top.el.querySelector('.fac') ? 'f' : FP.UI.top.el.querySelector('.lines') ? 'd' : '') : FP.mode);
       if (st === 'world') { await pg.waitForTimeout(30); if (await pg.evaluate(() => !FP.UI.top && FP.mode === 'world')) return; continue; }
       if (st.startsWith('scene')) { const id = await pg.evaluate(() => document.querySelector('.scene.full .cg [data-id]')?.dataset.id); if (['cg_01', 'cg_05', 'cg_10', 'cg_12'].includes(id) && await pg.evaluate(() => !document.querySelector('.dialog').hidden && !document.querySelector('.face').hidden)) await once('cut-' + id); }
       if (/q\|/.test(st)) await once('battle-q-' + (await pg.evaluate(() => FP.S.party.length)) + (await pg.evaluate(() => FP.__b.boss ? 'boss' : '')));
       if (/c\|/.test(st)) await once('battle-c-' + (await pg.evaluate(() => FP.S.party.length)));
-      if (/f$/.test(st)) await once('fac-' + (await pg.evaluate(() => FP.S.party.length))); if (/d$/.test(st)) await once('fac-detail');
+      if (/f$/.test(st)) await once('fac-' + (await pg.evaluate(() => FP.S.party.length))); if (/d$/.test(st)) await once('fac-detail'); if (/g$/.test(st)) await once('grow-' + (await pg.evaluate(() => FP.S.party.length)));
       if (/modal/.test(st)) await once('modal-' + (await pg.evaluate(() => FP.UI.top?.el.querySelector('h2')?.textContent || 'x')).replace(/[^ก-๙a-z0-9]/gi, '').slice(0, 14));
       const r = await bot(); if (r === 'END') return 'END'; await pg.waitForTimeout(12);
     }
@@ -65,7 +65,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await go('hall1', 'c'); await pg.evaluate(() => FP.World.goto(...FP.World.find(FP.World.map, 'u'))); await pg.waitForTimeout(1500);
   for (let i = 0; i < 200 && !(await pg.evaluate(() => !!FP.UI.top?.el.querySelector('nav b'))); i++) { await pg.evaluate(() => FP.UI.top?.el.querySelector('.next')?.click()); await pg.waitForTimeout(20); }
   await shot('08-shop'); await settle(); await go('coop', 'a'); await shot('09-hall1');
-  await pg.evaluate(() => FP.World.key({ code: 'KeyM', preventDefault() {} })); await shot('10-menu'); for (const [i, n] of [[2, 'items'], [3, 'gear'], [4, 'notes'], [5, 'set']]) { await pg.click(`.menu nav button:nth-child(${i})`); await shot('10-menu-' + n); } await pg.click('.close');
+  await pg.evaluate(() => FP.World.key({ code: 'KeyM', preventDefault() {} })); await shot('10-menu'); for (const [i, n] of [[2, 'up'], [3, 'items'], [4, 'gear'], [5, 'notes'], [6, 'set']]) { await pg.click(`.menu nav button:nth-child(${i})`); await shot('10-menu-' + n); } await pg.click('.close');
   await go('hall1', 'j'); /* ระหว่างทางอาจโดนตัวอื่นดัก จึงเดินไปหายามซ้ำจนประตูเปิด */
   for (let i = 0; i < 8 && !(await pg.evaluate(() => FP.S.flags.gateOpen)); i++) {
     if (await pg.evaluate(() => { const g = FP.World.foes.find(f => f.d.sets); if (!g) return false; FP.World.goto(g.x, g.y); return true; })) for (let k = 0; k < 60 && await pg.evaluate(() => !FP.UI.top && FP.mode === 'world'); k++) await pg.waitForTimeout(80);
@@ -76,6 +76,6 @@ fs.mkdirSync(OUT, { recursive: true });
   await pg.evaluate(lose => { FP.heal(); if (lose) { window.__lose = 1; FP.S.party.forEach(c => c.hp = 1); } }, !!process.env.LOSE); let end = await go('hall1', 'd');
   for (let i = 0; i < 6 && end !== 'END'; i++) { end = await go('hallBig', 'k').catch(e => { throw e; }); if (end === 'other') { for (const [m, c] of [['room45', 'a'], ['hall3', 'z'], ['hall2', 'y'], ['hall1', 'd']]) if (await pg.evaluate(() => FP.S.map) === m) await go(m, c); await pg.evaluate(() => FP.heal()); } }
   await shot('11-ending'); console.log('จบ', end, 'แพ้', await pg.evaluate(() => window.__lost || 0), 'ครั้ง', await flags());
-  console.log('ล้นจอ:', await pg.evaluate(() => [...(window.__wide || [])])); console.log('สกิลช่วยตอบที่ใช้:', await pg.evaluate(() => [...(window.__as || [])].join(', '))); console.log('error:', errs);
+  console.log('ล้นจอ:', await pg.evaluate(() => [...(window.__wide || [])])); console.log('สกิลช่วยตอบที่ใช้:', await pg.evaluate(() => [...(window.__as || [])].join(', '))); console.log('ลงแต้ม', await pg.evaluate(() => window.__up || 0), 'ครั้ง ท่ารวมทีม:', await pg.evaluate(() => Object.keys(window.__team || {}).join(', '))); console.log('error:', errs);
   await br.close(); srv.close(); process.exit(errs.length || end !== 'END' ? 1 : 0);
 })().catch(e => { console.error('ล้มเหลว:', e.message); process.exit(1); });
