@@ -2,28 +2,30 @@
 FP.Menu = {
   open(tab = 'team') {
     if (FP.UI.top || FP.mode !== 'world') return;
-    FP.sfx('tap'); FP.keys.clear();
+    FP.sfx('tap'); FP.keys.clear(); FP.Grow.undo = {};
     const el = FP.h('div', { class: 'page menu', role: 'dialog', 'aria-label': 'เมนู' }), body = FP.h('div', { class: 'mbody' });
     const close = () => { FP.UI.pop(el); FP.HUD(); FP.save(); };
-    const tabs = { team: 'ทีม', items: 'ไอเทม', gear: 'อุปกรณ์', notes: 'สมุดทบทวน', set: 'ตั้งค่า' };
+    const tabs = { team: 'ทีม', up: 'อัปเกรด', items: 'ไอเทม', gear: 'อุปกรณ์', notes: 'สมุดทบทวน', set: 'ตั้งค่า' };
     const nav = FP.h('nav', {});
-    const show = t => { nav.replaceChildren(...Object.entries(tabs).map(([k, n]) => FP.h('button', { 'aria-pressed': String(k === t), onclick: () => { FP.sfx('tap'); show(k); } }, n)), FP.h('button', { class: 'close', onclick: close }, 'ปิด')); body.replaceChildren(...[this[t](() => show(t))].flat()); body.scrollTop = 0; FP.UI.focus(nav.querySelector('[aria-pressed=true]')); };
+    const show = (t, f) => { const y = el.scrollTop; nav.replaceChildren(...Object.entries(tabs).map(([k, n]) => FP.h('button', { 'aria-pressed': String(k === t), onclick: () => { FP.sfx('tap'); show(k); } }, n, k === 'up' && FP.Grow.any() ? FP.h('span', { class: 'dot', 'aria-label': 'มีแต้มเหลือ' }) : null)), FP.h('button', { class: 'close', onclick: close }, 'ปิด')); body.replaceChildren(...[this[t](f => show(t, f))].flat()); el.scrollTop = f ? y : 0; if (f) FP.Grow.focus(f, nav.querySelector('[aria-pressed=true]')); else FP.UI.focus(nav.querySelector('[aria-pressed=true]')); };
     el.append(nav, body); FP.UI.push(el, { cancel: close }); show(tab);
   },
   card(c, ...extra) {
     const s = FP.Char.stats(c), f = FP.FACULTIES[c.fac], h = FP.h;
     return h('section', { class: 'cc' }, h('div', { class: 'cface' }, FP.Art.el('port_' + c.id, c.name)),
-      h('div', {}, h('h3', {}, c.name), h('p', {}, `Lv ${c.lv} · ${f.name} ${f.lines[c.line].name}`),
+      h('div', {}, h('h3', {}, c.name), h('p', {}, `Lv ${c.lv} · ${f.name}`),
         h('div', { class: 'kv' }, h('span', {}, h('i', { class: 'ic ic-hp' }), ' เลือด'), FP.UI.bar('hp', c.hp, s.hp, 'เลือด'), h('b', {}, `${c.hp}/${s.hp}`), h('span', {}, h('i', { class: 'ic ic-mp' }), ' สมาธิ'), FP.UI.bar('mp', c.mp, s.mp, 'สมาธิ'), h('b', {}, `${c.mp}/${s.mp}`), h('span', {}, 'EXP'), FP.UI.bar('st', c.exp, FP.Char.need(c.lv), 'EXP'), h('b', {}, `${c.exp}/${FP.Char.need(c.lv)}`)), extra));
   },
-  team() {
+  team(redo) {
     const h = FP.h;
-    return FP.S.party.map(c => {
-      const s = FP.Char.stats(c);
+    return FP.S.party.map((c, i) => {
+      const s = FP.Char.stats(c), n = FP.Grow.left(c);
       return this.card(c, h('p', {}, ['str', 'mag', 'def', 'res', 'wit'].map(k => `${FP.STATS[k]} ${s[k]}`).join(' · ')),
-        h('ul', { class: 'sk' }, [...FP.Char.assists(c, true), ...FP.Char.skills(c, true)].map(k => h('li', { class: k.lv > c.lv ? 'off' : '' }, k.do ? h('em', {}, 'ช่วยตอบ ') : null, h('b', {}, k.name), ` สมาธิ ${k.mp} · ${k.desc}`, k.lv > c.lv ? ` (ปลดล็อก Lv ${k.lv})` : ''))));
+        h('ul', { class: 'sk' }, FP.Char.known(c).map(k => h('li', {}, k.do ? h('em', {}, 'ช่วยตอบ ') : null, h('b', {}, k.name), k.rank > 1 ? ` ขั้น ${k.rank}` : '', ` สมาธิ ${k.mp} · ${k.desc}`))),
+        h('button', { class: FP.Grow.ready(c) ? 'main' : '', onclick: async () => { await FP.Grow.open(c.id); redo(); } }, FP.Grow.ready(c) ? `อัปเกรด (เหลือ ${n} แต้ม)` : 'ดูสกิลทั้งหมด'));
     });
   },
+  up(redo) { return FP.Grow.body(redo); },
   items(redo) {
     const h = FP.h, S = FP.S;
     const rows = Object.entries(FP.ITEMS).map(([k, it]) => h('div', { class: 'irow' }, h('div', {}, h('b', {}, `${it.name} ×${S.bag[k] || 0}`), h('span', {}, it.desc)),
@@ -68,15 +70,14 @@ FP.Menu = {
     return out.filter(Boolean);
   },
   async desk(name) {
-    const S = FP.S, i = await FP.UI.ask(name, 'ฟุบหลับสักงีบ ฟื้นเลือดและสมาธิเต็ม บันทึกเกม แต่มอนสเตอร์ที่เคยปราบจะกลับมาเดินใหม่', ['งีบหลับ', 'เปลี่ยนสายสกิล', 'ยังก่อน'], 2);
+    const S = FP.S, i = await FP.UI.ask(name, 'ฟุบหลับสักงีบ ฟื้นเลือดและสมาธิเต็ม บันทึกเกม แต่มอนสเตอร์ที่เคยปราบจะกลับมาเดินใหม่', ['งีบหลับ', 'ล้างแต้มอัปใหม่', 'ยังก่อน'], 2);
     if (i === 0) {
       FP.heal(); S.killed = Object.fromEntries(Object.entries(S.killed).filter(([, v]) => v === 2)); S.respawn = { map: S.map, x: S.x, y: S.y };
       await FP.fade(async () => { FP.sfx('heal'); await FP.World.enter(S.map, null, [S.x, S.y]); }); FP.UI.toast('พักเต็มอิ่ม บันทึกแล้ว');
     }
     if (i === 1) {
-      const k = await FP.UI.ask('เปลี่ยนสายสกิล', 'เปลี่ยนของใคร', [...S.party.map(c => `${c.name}: ${FP.FACULTIES[c.fac].lines[c.line].name}`), 'ยกเลิก'], S.party.length); if (k === S.party.length) return;
-      const c = S.party[k], n = FP.FACULTIES[c.fac].lines[1 - c.line];
-      if (await FP.UI.ask('เปลี่ยนเป็น' + n.name, n.role + ' · ' + n.skills.map(x => `Lv ${x.lv} ${x.name}`).join(', '), ['เปลี่ยน', 'ยกเลิก'], 1) === 0) { c.line = 1 - c.line; FP.sfx('up'); FP.save(); }
+      const k = await FP.UI.ask('ล้างแต้มอัปใหม่', 'คืนแต้มสกิลและแต้มสเตตัสทั้งหมดให้ลงใหม่ ไม่เสียอะไร คณะยังเป็นคณะเดิม', [...S.party.map(c => `${c.name} (${FP.FACULTIES[c.fac].name})`), 'ยกเลิก'], S.party.length); if (k === S.party.length) return;
+      FP.Char.reset(S.party[k]); FP.save(); await FP.Grow.open(S.party[k].id);
     }
   },
   shop() {

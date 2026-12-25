@@ -47,7 +47,7 @@ FP.BattleView = class {
       '1. แต่ละคนในทีมตอบคำถามของตัวเอง ใครตอบถูก คนนั้นได้โจมตี',
       '2. ตอบผิดหรือหมดเวลา ศัตรูจะได้ตอบแทน ถ้ามันตอบถูก คนนั้นโดนสวน ถ้ามันตอบผิด เราได้ตอบอีกครั้ง',
       '3. ปุ่มสีเหลืองใต้คำตอบคือสกิลช่วยตอบประจำคณะ ใช้สมาธิ และพัก 1 รอบหลังใช้',
-      'ตอบไวและตอบถูกติดกันยิ่งแรง แถบ "ฝัน" จะเพิ่มเมื่อเราพลาดหรือเจ็บตัว เต็มแล้วใช้เฉลยได้ทันที',
+      'ตอบไวและตอบถูกติดกันยิ่งแรง ตอบถูกยังสะสมพลังทีมไว้ปล่อยท่ารวมกับเพื่อน แถบ "ฝัน" จะเพิ่มเมื่อเราพลาดหรือเจ็บตัว เต็มแล้วใช้เฉลยได้ทันที',
     ], ['เข้าใจแล้ว']);
     else await FP.wait(900);
     this.say('');
@@ -128,7 +128,7 @@ FP.BattleView = class {
         this.panel.replaceChildren(h('div', { class: 'qhead' }, h('b', {}, u.name), h('span', {}, title), back ? h('button', { class: 'back', onclick: back }, 'ย้อนกลับ') : null), h('div', { class: 'cmds' }, btns));
         FP.UI.focus(btns.find(x => x.classList.contains('main') && !x.disabled) || btns.find(x => !x.disabled));
       };
-      const btn = (label, sub, fn, dis, main) => h('button', { class: 'cmd' + (main ? ' main' : ''), disabled: dis, onclick: fn }, h('strong', {}, label), sub ? h('small', {}, sub) : null);
+      const btn = (label, sub, fn, dis, main, cls, v) => h('button', { class: 'cmd' + (main ? ' main' : '') + (cls ? ' ' + cls : ''), style: v == null ? null : `--v:${v}%`, disabled: dis, onclick: fn }, h('strong', {}, label), sub ? h('small', {}, sub) : null);
       const target = (list, title, mk, back) => {
         if (list.length === 1) return end(mk(list[0]));
         show(title, list.map((x, i) => btn(x.name, x.side === 'foe' ? `เลือด ${Math.ceil(x.hp / x.mhp * 100)}%` + this.weakText(x) : `${x.hp}/${x.mhp}`, () => end(mk(x)), false, x === this.lastT || (!i && !list.includes(this.lastT)))), back);
@@ -142,16 +142,17 @@ FP.BattleView = class {
       };
       const anyDead = b.allies.some(x => x.hp <= 0);
       const root = () => {
-        const L = this.last[u.id];
+        const L = this.last[u.id], ts = b.teamSkill(u);
         show(`เลือด ${u.hp}/${u.mhp} · สมาธิ ${u.mp}/${u.mmp}`, [
           btn('โจมตี', 'ไม่เสียสมาธิ', () => pickFor('foe', target => ({ type: 'attack', target }), root), false, L !== 'skill'),
           btn('สกิล', 'ใช้สมาธิ', skills, false, L === 'skill'),
+          b.allies.length > 1 ? btn(ts ? ts.name : 'แท็กทีม', !ts ? 'ต้องมีเพื่อนที่ยังสู้ไหว' : b.tp >= 100 ? `${ts.members.length} คนโจมตีศัตรูทุกตัวพร้อมกัน` : `พลังทีม ${b.tp}% ตอบถูกเพื่อเพิ่ม`, () => end({ type: 'team' }), !ts || b.tp < 100, false, 'team', b.tp) : null,
           btn('ไอเทม', 'ใช้ของในกระเป๋า', items, !Object.keys(FP.ITEMS).some(k => FP.ITEMS[k].t !== 'quiz' && b.bag[k] > 0)),
           btn('ตั้งรับ', 'เจ็บครึ่งเดียวถึงตาหน้า สมาธิ +5', () => end({ type: 'guard' })),
           b.boss || b.noFlee ? null : btn('หนี', 'ออกจากการต่อสู้', () => end({ type: 'flee' })),
         ].filter(Boolean));
       };
-      const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(`${s.name}`, `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || (s.t === 'dead' && !anyDead), i === 1)), root);
+      const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(s.name + (s.rank > 1 ? ` ขั้น ${s.rank}` : ''), `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || (s.t === 'dead' && !anyDead), i === 1)), root);
       const items = () => show('เลือกไอเทม', Object.entries(FP.ITEMS).filter(([k, it]) => it.t !== 'quiz' && b.bag[k] > 0).map(([k, it]) => btn(`${it.name} ×${b.bag[k]}`, it.desc, () => pickFor(it.t, target => ({ type: 'item', item: k, target }), items), it.t === 'dead' && !anyDead)), root);
       root();
     });

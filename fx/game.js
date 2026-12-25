@@ -40,17 +40,17 @@ FP.SkillFx = {
   },
   /* คืน true เมื่อเล่นจบหรือกดข้าม, false เมื่อเล่นไม่ได้ (ให้หน้าต่อสู้แสดงแบบเดิม) */
   async play(v, { e, ev, hp }) {
-    const b = v.b, s = FP.SKLIST.find(x => x.id === e.s.id), X = FP.SKFX[s.id], seen = FP.S.fxSeen ||= {}, mode = FP.Set.fx === 'full' || (FP.Set.fx === 'auto' && !seen[s.id]) ? 'full' : 'short';
+    const b = v.b, s = FP.SKLIST.find(x => x.id === e.s.id) || { ...e.s, fac: e.u.ref.fac, lv: 5 }, X = FP.SKFX[s.id], seen = FP.S.fxSeen ||= {}, mode = FP.Set.fx === 'full' || (FP.Set.fx === 'auto' && !seen[s.id]) ? 'full' : 'short';
     const was = x => x.hp > 0 || ev.some(a => a.u === x && a.t === 'dmg'), tg = e.T[0], single = s.t === 'foe', one = !single && X.foes !== 3;
     const foes = single ? [tg] : b.foes.filter(was).slice(0, one ? 1 : 3); if (!foes.length) return true;
-    const side = tg && tg.side === 'ally' ? tg : null, team = b.allies.filter(x => x.hp > 0 || x === side);
+    const side = tg && tg.side === 'ally' ? tg : null, team = e.s.members || b.allies.filter(x => x.hp > 0 || x === side);
     if (!this.el) { this.cv = FP.h('canvas', { role: 'img' }); this.el = FP.h('div', { class: 'skfx' }, this.cv, FP.h('button', { class: 'skip', onclick: () => this.skip?.() }, 'ข้าม')); }
     let raf = 0, layer = false;
     try {
       FP.Music?.duck(true);       this.cv.setAttribute('aria-label', `${e.u.name} ใช้ ${s.name}`); FP.UI.push(this.el, { key: k => { if (['Enter', 'Space', 'Escape', 'KeyZ', 'KeyX'].includes(k.code)) { this.skip?.(); return true; } } }); layer = true;
       const S = this.S ||= new FP.FxStage(this.cv); S.calm = FP.calmMotion || FP.Set.calm; Snd.on = FP.Set.sound; this.fit();
-      await Promise.race([S.cast({ me: e.u.id, team: team.map(x => x.id), foes: foes.map(f => f.id), bg: v.bg, sum: X.sum }), new Promise((_, no) => setTimeout(() => no(new Error('โหลดภาพสกิลช้า')), 6000))]);
-      const units = new Map(foes.map((f, i) => [S.foes[i], f])); for (const u of S.team) units.set(u, team.find(x => x.id === u.name)); if (side) S.ally = S.team.find(u => u.name === side.id) || S.me;
+      await Promise.race([S.cast({ me: e.u.id, team: team.map(x => x.id), foes: foes.map(f => f.id), bg: v.bg, sum: X.sum, ports: X.ports }), new Promise((_, no) => setTimeout(() => no(new Error('โหลดภาพสกิลช้า')), 6000))]);
+      S.facs = [e.u, ...team.filter(x => x !== e.u)].map(x => x.ref.fac); const units = new Map(foes.map((f, i) => [S.foes[i], f])); for (const u of S.team) units.set(u, team.find(x => x.id === u.name)); if (side) S.ally = S.team.find(u => u.name === side.id) || S.me;
       if (S.H > 1000) { const d = (S.H - 1000) * .5; for (const u of S.units) u.y += d; S.mid.y += d; S.mid.cy += d; S.tm.y += d; S.fl += d; }
       S.real = new Real(S, s.id, ev, units, hp); const end = S.script(s, X, mode), sp = Math.min(50, 1 / FP.Set.speed);
       await new Promise((ok, no) => {

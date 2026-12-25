@@ -268,5 +268,7 @@ add('mu6', { bg: 'bg_hallbig', chant: 'เร่งสุด! ครูข้า
     const L = Array.from({ length: 13 }, (_, i) => { const a = i / 13 * TAU + rnd(.3), P = [[x, y]]; for (let k = 1; k < 7; k++) P.push([x + Math.cos(a + rnd(-.14, .14)) * k * W * .15, y + Math.sin(a + rnd(-.14, .14)) * k * W * .15]); return P; }); S.put('num', 1.3, (c, p, t) => { const m = Math.max(2, Math.ceil(7 * E.out5(clamp(t * 5)))), a = clamp((1 - p) * 3); L.forEach((P, i) => { D.line(c, P.slice(0, m), 5, '#ffffff', a * .9); D.line(c, P.slice(0, m).map(q => [q[0] + 3, q[1] + 4]), 3, '#3a0a44', a * .7); }); for (let k = 2; k < m; k += 2) D.line(c, L.map(P => P[k]).concat([L[0][k]]), 2.5, '#ffffff', a * .6); }); });
 } });
 /* ลำดับตามคณะ ใช้ทำรายการ */
-FP.SKLIST = Object.entries(FP.FACULTIES).flatMap(([fac, f]) => [{ ...f.core, lv: 1, fac, line: 'ท่าพื้นฐาน' }, ...f.lines.flatMap(l => l.skills.map(s => ({ ...s, fac, line: l.name })))]);
+const kind = s => s.summon ? 'ท่าอัญเชิญ' : s.k === 'phys' || s.k === 'mag' ? 'ท่าโจมตี' : 'ท่าช่วยทีม';
+FP.SKLIST = Object.entries(FP.FACULTIES).flatMap(([fac, f]) => [{ ...f.core, lv: 1 }, ...f.skills].map(s => ({ ...s, fac, line: kind(s) })));
+FP.FXH = { add, letter, LET, zig, hits, cracks, rays, spot, shield }; // ให้ fx/skills2.js และ fx/team.js ใช้ต่อ
 }

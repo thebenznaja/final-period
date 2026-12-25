@@ -2,11 +2,11 @@
 FP.S = null; FP.mode = 'title'; FP.KEY = 'fp_save_1';
 
 FP.fresh = (name, diff, edu = 'sec') => ({
-  v: 1, name, diff, edu, party: [FP.Char.make('hero', name, 'pe', 0)], bag: { bread: 2, tea: 1, balm: 1, eraser: 1 }, gear: [], coins: 40,
-  flags: {}, map: 'room45', x: 6, y: 11, killed: {}, opened: {}, respawn: { map: 'room45', x: 6, y: 11 }, dream: 0,
+  v: 1, name, diff, edu, party: [FP.Char.make('hero', name, 'pe')], bag: { bread: 2, tea: 1, balm: 1, eraser: 1 }, gear: [], coins: 40,
+  flags: {}, map: 'room45', x: 6, y: 11, killed: {}, opened: {}, respawn: { map: 'room45', x: 6, y: 11 }, dream: 0, tp: 0,
   used: {}, wrong: [], weak: {}, time: 0, shelf: 0, stats: { sub: {}, fights: 0, best: 0 },
 });
-FP.valid = s => s && s.v === 1 && Array.isArray(s.party) && s.party.length && s.party.every(c => FP.CHARS[c.id] && FP.FACULTIES[c.fac]) && FP.MAPS[s.map] ? s : null;
+FP.valid = s => s && s.v === 1 && Array.isArray(s.party) && s.party.length && s.party.every(c => FP.CHARS[c.id] && FP.FACULTIES[c.fac]) && FP.MAPS[s.map] ? (s.party.forEach(FP.Char.fix), s) : null;
 FP.save = () => { if (FP.S) try { localStorage.setItem(FP.KEY, JSON.stringify(FP.S)); } catch (e) { /* ใช้รหัสเซฟแทนได้ */ } };
 FP.load = () => { try { return FP.valid(JSON.parse(localStorage.getItem(FP.KEY))); } catch (e) { return null; } };
 FP.encode = s => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(s))));
@@ -19,6 +19,7 @@ FP.HUD = function () {
   const S = FP.S; if (!S || !FP.World.map) return;
   FP.$('where').textContent = FP.World.map.name + (/ชั้น/.test(FP.World.map.name) ? '' : ` · ชั้น ${FP.World.map.floor}`);
   FP.$('goal').textContent = 'เป้าหมาย: ' + (FP.GOALS.find(([f]) => !f || S.flags[f])[1]);
+  const mb = FP.$('menuB'), pts = FP.Grow.any(); mb.classList.toggle('haspts', pts); mb.setAttribute('aria-label', pts ? 'เมนู มีแต้มอัปเกรดเหลือ' : 'เมนู');
   const n = FP.World.near, sl = FP.World.pl?.sleep, a = FP.$('act');
   a.textContent = sl ? 'ลุก' : n ? { save: 'พัก', chest: 'เปิด', npc: 'คุย', shelf: 'แตะ' }[n.type] || 'ดู' : 'ดู'; a.disabled = !n && !sl;
   FP.$('nap').setAttribute('aria-pressed', String(!!sl));
@@ -31,9 +32,9 @@ FP.startBattle = async function (group, opt = {}) {
   const flash = FP.$('fade'); flash.classList.add('flash'); await FP.sleep(FP.calmMotion ? 50 : 420); flash.classList.remove('flash');
   S.party.forEach(c => { if (c.hp <= 0) c.hp = 1; });
   const view = new FP.BattleView(FP.World.map?.bg || 'bg_room', opt.tutorial);
-  const b = new FP.Battle({ party: S.party, group, bag: S.bag, used: S.used, dream: S.dream, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
+  const b = new FP.Battle({ party: S.party, group, bag: S.bag, used: S.used, dream: S.dream, tp: S.tp, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
   const r = await b.run(view);
-  S.dream = r.dream; S.stats.fights++; S.stats.best = Math.max(S.stats.best, r.best);
+  S.dream = r.dream; S.tp = r.tp; S.stats.fights++; S.stats.best = Math.max(S.stats.best, r.best);
   for (const l of r.log) {
     const a = S.stats.sub[l.q.subject] ||= [0, 0]; a[1]++; if (l.ok) a[0]++;
     else S.wrong = [...S.wrong.filter(w => w.q !== l.q.text), { s: l.q.subject, q: l.q.text, a: l.q.choices[l.q.answer], n: l.q.note }].slice(-40);
@@ -47,13 +48,15 @@ FP.startBattle = async function (group, opt = {}) {
 FP.result = async function (b, r) {
   const S = FP.S, h = FP.h, w = FP.reward(b, r), ups = [];
   S.coins += w.coin; w.drops.forEach(d => S.bag[d] = (S.bag[d] || 0) + 1);
-  S.party.forEach(c => { const o = c.lv; if (FP.Char.gain(c, w.exp)) { const sk = [...FP.Char.assists(c), ...FP.Char.skills(c)].filter(s => s.lv > o).map(s => s.name); ups.push(`${c.name} ขึ้นเป็น Lv ${c.lv}` + (sk.length ? ` ได้สกิล ${sk.join(', ')}` : '')); } });
+  const lead = S.party[0].lv; let first = null;
+  S.party.forEach(c => { const o = c.lv, n = FP.Char.gain(c, w.exp * FP.Char.share(c, lead)); if (n) { first ||= c.id; const sk = FP.Char.tree(c.fac).filter(s => s.lv > o && s.lv <= c.lv).map(s => s.name); ups.push(`${c.name} ขึ้นเป็น Lv ${c.lv}` + (sk.length ? ` เรียนท่าใหม่ได้: ${sk.join(', ')}` : '')); } });
   FP.sfx('up'); FP.save();
-  await FP.UI.ask('ชนะแล้ว!', [
+  const go = await FP.UI.ask('ชนะแล้ว!', [
     h('div', { class: 'grade' }, h('b', {}, w.grade), h('span', {}, `ตอบถูก ${w.ok} จาก ${w.n} ข้อ`)),
     `EXP +${w.exp}` + (w.grade < 'C' ? ' (รวมโบนัสเกรด)' : '') + ` · เงิน +${w.coin} บาท`,
-    w.drops.length ? 'ได้ของ: ' + w.drops.map(d => FP.ITEMS[d].name).join(', ') : null, ...ups.map(u => h('p', { class: 'good' }, u)),
-  ], ['ไปต่อ']);
+    w.drops.length ? 'ได้ของ: ' + w.drops.map(d => FP.ITEMS[d].name).join(', ') : null, ...ups.map(u => h('p', { class: 'good' }, u)), ups.length ? `ได้แต้มสเตตัส ${FP.GROW.pt} และแต้มสกิล ${FP.GROW.sp} ต่อเลเวล` : null,
+  ], ups.length ? ['อัปเกรดเลย', 'ไว้ทีหลัง'] : ['ไปต่อ']);
+  if (ups.length && go === 0) await FP.Grow.open(first);
 };
 FP.gameOver = async function () {
   FP.mode = 'scene'; FP.Music.jingle = 'lose'; FP.sfx('crash');

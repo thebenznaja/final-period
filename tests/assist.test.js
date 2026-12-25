@@ -3,7 +3,7 @@ const FP = require('./load')(); let bad = 0; const is = (n, ok, x = '') => { if 
 const wrong = q => [0, 1, 2, 3].find(i => i !== q.answer && !q.out.includes(i));
 /* steps(q, o, n) คืนคำตอบของการถามครั้งที่ n */
 async function turn(fac, line, steps, { party = 1, foeRight = 1, foe = 'dict' } = {}) {
-  const P = Array.from({ length: party }, (_, i) => FP.Char.make(['hero', 'rice', 'mai', 'khun'][i], 'p' + i, fac, line, 3));
+  const P = Array.from({ length: party }, (_, i) => FP.Char.make(['hero', 'rice', 'mai', 'khun'][i], 'p' + i, fac, 3)); P.forEach(c => { const s = FP.ASSIST[fac].more[line]; FP.Char.learn(c, { lv: 2, ...s }); });
   const L = { asks: [], cmd: 0, reveal: null, acts: [], b: null }, nop = async () => {}, b = L.b = new FP.Battle({ party: P, group: [foe], used: {} });
   b.asker = b.foes[0]; b.foes[0].hp = b.foes[0].mhp = 99999; b.foes[0].m = { ...b.foes[0].m, iq: foeRight ? 9 : -9, acts: [{ name: 'x', w: 1, k: 'phys', pow: 1 }] }; b.round = 1;
   b.v = { start: nop, wrong: async (b, q, s) => L.acts.push('wrong:' + s), timeout: async () => L.acts.push('timeout'), assist: async (b, q, s) => L.acts.push(s.do), tested: async (b, q, i, ok) => L.acts.push('tested:' + ok), allyStart: nop, foeStart: async () => L.acts.push('counter'), phase: nop, special: nop, fx: nop,
@@ -39,6 +39,6 @@ const ok = q => ({ type: 'answer', i: q.answer, t: 30 }), no = q => ({ type: 'an
   r = await turn('music', 0, use('tempo', (q, o, n, b) => { b.allies.forEach(x => x.mp = 0); return ok(q); }), { party: 3 }); is('จังหวะประสาน ทีมได้สมาธิ', r.b.allies[1].mp === 6 && r.b.allies[2].mp === 6);
   r = await turn('music', 1, use('encore', ok)); is('อังกอร์ ลงมือ 2 ครั้ง', r.cmd === 2);
   const u = r.b.allies[0], q = r.b.make(u); u.mp = 99; const st = rd => { r.b.round = rd; r.b.turn = { tags: [] }; return r.b.assists(q).find(x => x.s.do === 'encore').on; }; is('ใช้แล้วพัก 1 รอบ', !st(2) && st(3));
-  is('สกิลครบ 18 ไม่ซ้ำ', new Set(Object.values(FP.ASSIST).flatMap(a => [a.core, ...a.lines].map(s => s.do))).size === 18);
+  is('สกิลครบ 18 ไม่ซ้ำ', new Set(Object.values(FP.ASSIST).flatMap(a => [a.core, ...a.more].map(s => s.do))).size === 18);
   process.exit(bad ? 1 : 0);
 })();
