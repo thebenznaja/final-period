@@ -4,11 +4,15 @@ const F = Object.keys(FP.FACULTIES);
 function bot(acc) {
   const nop = async () => {};
   return {
-    start: nop, wrong: nop, timeout: nop, reveal: nop, allyStart: nop, foeStart: nop, fx: nop, phase: nop, special: nop,
-    async ask(b, q, { time, steal }) {
+    start: nop, wrong: nop, timeout: nop, reveal: nop, assist: nop, tested: nop, allyStart: nop, foeStart: nop, fx: nop, phase: nop, special: nop,
+    async ask(b, q, { time, steal, start }) {
       if (b.dream >= 100) return { type: 'dream' };
       const t = b.tools(q); if (t.ask.on) b.useTool('ask', q);
-      const T = time === Infinity ? 20 : time, spend = FP.rf(3, 13) + (q.subject === 'math' ? 3 : 0);
+      if (b.turn.test) return { type: 'answer', i: FP.pick([0, 1, 2, 3].filter(i => !q.out.includes(i))), t: start };
+      if (q.sure != null) return { type: 'answer', i: q.sure, t: start + 1 };
+      const as = b.assists(q).filter(a => a.on); if (as.length && Math.random() < ASSIST) return { type: 'assist', id: FP.pick(as).s.id, t: start + 1 };
+      if (q.poll && Math.random() < .5) return { type: 'answer', i: q.poll.indexOf(Math.max(...q.poll)), t: start + 2 };
+      const T = time === Infinity ? 20 : time, spend = Math.max(start, 0) + FP.rf(3, 13) * (start ? .5 : 1) + (q.subject === 'math' ? 3 : 0);
       if (spend > T) return { type: 'timeout' };
       const n = 4 - q.out.length, base = acc - (q.lv - 1) * .08, p = n === 1 ? 1 : base + (1 - base) * (4 - n) * .22;
       if (Math.random() < p) return { type: 'answer', i: q.answer, t: spend };
@@ -69,7 +73,7 @@ async function run(acc, extra, diff = 'normal', edu = 'sec') {
   await fight('14 ผู้คุมสอบ', ['proctor']);
   return qs;
 }
-let stat;
+let stat; const ASSIST = +(process.env.ASSIST ?? .4);
 (async () => {
   for (const [acc, extra, edu] of [[.85, true, 'uni'], [.7, true, 'uni'], [.75, false, 'sec'], [.75, true, 'sec'], [.6, true, 'sec'], [.8, true, 'prim'], [.6, true, 'prim']].filter(x => !process.argv[2] || x[2] === process.argv[2])) {
     stat = {}; let qs = 0; const N = 400;

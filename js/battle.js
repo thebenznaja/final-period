@@ -11,12 +11,13 @@ FP.DIFF = {
   hard:   { name: 'สอบจริง', time: .75, iq: .1, dmg: 1.2, desc: 'เวลาน้อย ศัตรูฉลาดและตีแรง' },
 };
 
+FP.COUNTER = n => 1 + (n - 1) * .14; // ความแรงของการสวน: ทีมยิ่งใหญ่ศัตรูยิ่งสวนแรง ทีมเต็มจึงไม่ง่ายเกินไป
 FP.Battle = class {
   constructor(o) { // {party, group, bag, used, dream, diff, edu, area, first, tutorial}
     Object.assign(this, { bag: {}, used: {}, dream: 0, diff: 'normal', edu: 'sec', area: 1, first: false }, o);
     this.allies = o.party.map(c => {
       const st = FP.Char.stats(c);
-      return { side: 'ally', ref: c, id: c.id, name: c.name, st, hp: c.hp, mp: c.mp, mhp: st.hp, mmp: st.mp, fx: {}, shield: 0, asked: false };
+      return { side: 'ally', ref: c, id: c.id, name: c.name, st, hp: c.hp, mp: c.mp, mhp: st.hp, mmp: st.mp, fx: {}, shield: 0, asked: false, cd: {} };
     });
     const n = {};
     this.foes = o.group.map(id => {
@@ -27,7 +28,7 @@ FP.Battle = class {
     });
     this.boss = this.foes.some(f => f.m.boss);
     this.round = 0; this.combo = 0; this.best = 0; this.slow = 0; this.hint = 0; this.askIx = -1;
-    this.special = null; this.phase = 1; this.log = []; this.fled = false; this.turnMult = 1;
+    this.special = null; this.relay = false; this.turn = {}; this.phase = 1; this.log = []; this.fled = false; this.turnMult = 1;
   }
   live(list) { return list.filter(u => u.hp > 0); }
   get over() { return this.fled || !this.live(this.foes).length || !this.live(this.allies).length; }
@@ -39,9 +40,10 @@ FP.Battle = class {
     while (!this.over) {
       this.round++;
       await this.preRound();
-      const q = this.q = this.nextQuestion();
-      const win = await this.contest(q);
-      if (win) await this.allyTurn(q); else await this.foeTurn();
+      this.right = 0; this.asks = 0;
+      for (const u of this.allies) { if (this.over) break; await this.allyTurn(u); }
+      if (this.over) break;
+      if (this.special?.kind === 'exam') { if (this.right * 2 >= this.asks && this.right) await this.winSpecial(); else await this.loseSpecial(); }
       this.special = null;
       if (this.over) break;
       await this.tick();
@@ -51,17 +53,23 @@ FP.Battle = class {
   }
 
   /* ---------- คำถามและการชิงตอบ ---------- */
-  nextQuestion() {
+  nextQuestion(u) {
     const L = this.live(this.foes);
     this.askIx = (this.askIx + 1) % L.length;
-    const f = this.asker = L[this.askIx], m = f.m;
-    const sub = FP.pick(m.sub.filter(s => m.sub.length < 3 || s !== this.lastSub));
-    this.lastSub = sub;
-    const lv = m.boss && m.lv > 2 && Math.random() < .4 ? m.lv - 1 : m.lv;
-    const q = FP.Quiz.make(sub, lv, this.used, FP.pick(FP.EDU[this.edu].bands[lv]));
-    q.expert = this.live(this.allies).filter(u => FP.FACULTIES[u.ref.fac].subjects.includes(sub));
+    this.asker = L[this.askIx];
+    const q = this.make(u);
     if (this.hint > 0) { this.hint--; this.cut(q, 1); }
     return q;
+  }
+  make(u, sub, lv) { // ข้อของ u: ไม่ระบุวิชา/ระดับ = ตามศัตรูที่ถาม
+    const m = this.asker.m;
+    sub ||= FP.pick(m.sub.filter(s => m.sub.length < 3 || s !== this.lastSub));
+    this.lastSub = sub;
+    lv ||= m.boss && m.lv > 2 && Math.random() < .4 ? m.lv - 1 : m.lv;
+    const q = FP.Quiz.make(sub, lv, this.used, FP.pick(FP.EDU[this.edu].bands[lv]));
+    q.expert = this.live(this.allies).filter(x => FP.FACULTIES[x.ref.fac].subjects.includes(sub));
+    q.by = u; q.own = q.expert.includes(u);
+    return this.q = q;
   }
   cut(q, n) {
     const bad = FP.shuffle([0, 1, 2, 3].filter(i => i !== q.answer && !q.out.includes(i)));
@@ -71,10 +79,9 @@ FP.Battle = class {
     const d = FP.DIFF[this.diff].time * FP.EDU[this.edu].time;
     if (d === Infinity) return Infinity;
     const chars = q.text.length + q.choices.join('').length;
-    const wit = this.live(this.allies).reduce((s, u) => s + u.st.wit, 0) / Math.max(1, this.live(this.allies).length);
     let t = [0, 7.5, 8.5, 10][q.lv] + chars * .055 + (q.subject === 'math' ? 5 : 0);
-    t *= 1 + (wit - 10) * .015;
-    if (q.expert.length) t *= 1.15;
+    t *= 1 + (q.by.st.wit - 10) * .015;
+    if (q.own) t *= 1.15;
     if (this.slow > 0) t *= 1.4;
     if (this.first && this.round === 1) t *= 1.5;
     if (this.phase === 2) t *= .85;
@@ -82,11 +89,11 @@ FP.Battle = class {
   }
   get sealed() { return this.boss && this.phase === 2; } // บอสช่วงกลาง: ห้ามลอก
   tools(q) {
-    const can = 4 - q.out.length > 2 && !this.sealed;
+    const can = 4 - q.out.length > 2 && !this.sealed && !this.turn.test && q.sure == null;
     return {
-      ask: { on: can && q.expert.some(u => !u.asked), who: q.expert.find(u => !u.asked) || q.expert[0] },
+      ask: { on: can && q.expert.some(u => !u.asked), who: q.expert.find(x => !x.asked && x !== q.by) || q.expert.find(x => !x.asked) || q.expert[0] },
       eraser: { on: can && (this.bag.eraser || 0) > 0, n: this.bag.eraser || 0 },
-      dream: { on: this.dream >= 100, v: this.dream },
+      dream: { on: this.dream >= 100 && !this.turn.test, v: this.dream },
       sealed: this.sealed,
     };
   }
@@ -96,55 +103,111 @@ FP.Battle = class {
     if (name === 'eraser') { this.bag.eraser--; this.cut(q, 2); }
     return true;
   }
-  async contest(q) {
-    let mine = true, steal = false, passes = 0, slip = false;
+  /* สกิลช่วยตอบ: ใช้ได้เมื่อสมาธิพอ พ้นช่วงพัก และยังมีผลกับข้อนี้ */
+  assists(q) {
+    const u = q.by, left = 4 - q.out.length, K = this.turn, need = { cut1: 3, cut2: 3, burst: 3, test: 3, dose: 3, poll: 2 };
+    return FP.Char.assists(u.ref).map(s => {
+      const wait = Math.max(0, (u.cd[s.id] || 0) - this.round);
+      return { s, wait, on: !wait && u.mp >= s.mp && !K.test && left >= (need[s.do] || 0) && !(s.do === 'second' && K.second) && !(q.sure != null && need[s.do]) };
+    });
+  }
+  async assist(s, q, c) { // c = {T, t} เวลาของข้อนี้ คืนคำถาม (อาจเป็นข้อใหม่)
+    const u = q.by, K = this.turn, fresh = n => { c.T = null; c.t = 0; return n; };
+    u.mp -= s.mp; u.cd[s.id] = this.round + 2;
+    let n = q;
+    if (['second', 'bet', 'jam', 'rush', 'safe', 'tempo', 'encore', 'test'].includes(s.do)) K[s.do] = true;
+    if (s.tag) K.tags.push(s.tag);
+    if (s.do === 'relay') this.relay = true;
+    if (s.do === 'cut1' || s.do === 'dose') this.cut(q, 1);
+    if (s.do === 'dose') this.hint += 2;
+    if (s.do === 'cut2') this.cut(q, 2);
+    if (s.do === 'burst') { this.cut(q, 2); c.T = c.t + (c.T - c.t) / 2; }
+    if (s.do === 'rush') c.T *= 1.5;
+    if (s.do === 'freeze') { c.T = Infinity; u.hp = Math.min(u.mhp, u.hp + Math.round(u.mhp * .1)); }
+    if (s.do === 'poll') q.poll = this.poll(q);
+    if (s.do === 'own') n = fresh(this.make(u, FP.pick(FP.FACULTIES[u.ref.fac].subjects), q.lv));
+    if (s.do === 'swap') n = fresh(this.make(u, FP.pick(Object.keys(FP.SUBJECTS).filter(x => x !== q.subject)), q.lv));
+    if (s.do === 'easier') { n = fresh(this.make(u, q.subject, Math.max(1, q.lv - 1))); if (q.lv === 1) this.cut(n, 1); }
+    await this.v.assist(this, n, s);
+    return n;
+  }
+  poll(q) {
+    const open = [0, 1, 2, 3].filter(i => !q.out.includes(i)), top = Math.random() < .8 ? q.answer : FP.pick(open.filter(i => i !== q.answer));
+    const w = open.map(i => i === top ? FP.rf(1.5, 2.2) * (open.length - 1) / 1.5 : FP.rf(.4, 1)), sum = w.reduce((a, x) => a + x, 0), P = [null, null, null, null];
+    open.forEach((i, k) => { P[i] = Math.round(w[k] / sum * 100); });
+    return P;
+  }
+  async contest(u) {
+    let q = this.nextQuestion(u), mine = true, steal = false, passes = 0, slip = false;
+    const c = { T: null, t: 0 }, K = this.turn = { second: this.relay, tags: this.relay ? ['ตอบได้ 2 ครั้ง'] : [] };
+    this.relay = false; this.asks++;
     const iq = () => this.asker.m.iq + FP.DIFF[this.diff].iq + FP.EDU[this.edu].iq;
     this.fast = false; this.dreamed = false;
     const done = won => {
       this.log.push({ q, ok: won && !slip });
-      if (won) { this.combo++; this.best = Math.max(this.best, this.combo); }
-      else { this.combo = 0; this.dream = Math.min(100, this.dream + 20); }
+      if (won) { this.right++; this.combo++; this.best = Math.max(this.best, this.combo); }
+      else { this.combo = 0; this.dream = Math.min(100, this.dream + 12); }
+      if (this.slow > 0) this.slow--;
       return won;
     };
     for (;;) {
       if (mine) {
-        const T = this.time(q, steal);
-        const r = await this.v.ask(this, q, { steal, time: T });
-        if (r.type === 'dream' && this.dream >= 100) {
+        c.T ??= this.time(q, steal);
+        const r = await this.v.ask(this, q, { steal, time: c.T, start: c.t });
+        c.t = r.t || 0;
+        if (r.type === 'dream') {
+          if (this.dream < 100) continue;
           this.dream = 0; this.dreamed = true;
           await this.v.reveal(this, q, 'dream'); return done(true);
         }
+        if (r.type === 'assist') { const a = this.assists(q).find(x => x.s.id === r.id); if (a?.on) q = await this.assist(a.s, q, c); continue; }
+        if (r.type === 'answer' && K.test) { // ทดลอง: รู้ผลแต่ยังไม่นับเป็นคำตอบ
+          K.test = false; const ok = r.i === q.answer; if (ok) q.sure = r.i; else q.out.push(r.i);
+          await this.v.tested(this, q, r.i, ok); continue;
+        }
         if (r.type === 'answer' && r.i === q.answer) {
-          this.fast = !steal && r.t < (T === Infinity ? 8 : T * .45);
+          this.fast = !!K.rush || (!steal && c.t < (c.T === Infinity ? 8 : c.T * .45));
           await this.v.reveal(this, q, 'ally'); return done(true);
         }
-        if (r.type === 'answer') { slip = true; q.out.push(r.i); await this.v.wrong(this, q, 'ally', r.i); }
-        else { passes++; await this.v.timeout(this, q, steal); }
+        if (r.type === 'answer') {
+          slip = true; q.out.push(r.i);
+          if (K.second) { K.second = false; K.tags = K.tags.filter(t => t !== 'ตอบได้ 2 ครั้ง'); await this.v.wrong(this, q, 'retry', r.i); continue; }
+          await this.v.wrong(this, q, K.safe ? 'safe' : 'ally', r.i);
+        } else { passes++; if (!K.safe) await this.v.timeout(this, q, steal); }
+        if (K.safe) { K.saved = true; await this.v.reveal(this, q, 'safe'); return done(false); }
       } else {
-        const left = 4 - q.out.length;
-        const p = left <= 1 ? 1 : FP.clamp(iq() + (4 - left) * .13 + passes * .08, .1, .97);
+        const left = 4 - q.out.length, jam = K.jam; K.jam = false;
+        const p = jam ? 0 : left <= 1 ? 1 : FP.clamp(iq() + (4 - left) * .13 + passes * .08, .1, .97);
         if (Math.random() < p) { await this.v.reveal(this, q, 'foe'); return done(false); }
         const bad = FP.pick([0, 1, 2, 3].filter(i => i !== q.answer && !q.out.includes(i)));
-        q.out.push(bad); steal = true;
+        if (bad != null) q.out.push(bad);
+        steal = true; c.T = null; c.t = 0;
         await this.v.wrong(this, q, 'foe', bad);
       }
       mine = !mine;
     }
   }
 
-  /* ---------- ตาฝ่ายเรา ---------- */
-  async allyTurn(q) {
-    this.turnMult = (this.fast ? 1.15 : 1) * (1 + Math.min(5, this.combo - 1) * .08) * (this.dreamed ? 1.5 : 1);
-    for (const u of this.live(this.allies)) u.mp = Math.min(u.mmp, u.mp + 2 + (this.fast ? 2 : 0));
-    if (this.special) await this.winSpecial();
+  /* ---------- ตาของแต่ละคน: ตอบข้อของตัวเอง ถูกได้ลงมือ พลาดโดนสวน ---------- */
+  async allyTurn(u) {
+    if (u.hp <= 0 || u.fx.absent) return;
+    const roll = this.special?.kind === 'roll' && this.special.u === u;
+    if (u.fx.sleep) {
+      await this.v.fx({ t: 'skip', u }); this.dec(u, 'sleep');
+      if (roll) { await this.loseSpecial(); this.special = null; } return;
+    }
+    const win = await this.contest(u), q = this.q, K = this.turn;
+    if (roll) { if (win) await this.winSpecial(); else await this.loseSpecial(); this.special = null; }
+    if (!win) { if (!K.saved) await this.counter(u, K.bet ? 1.5 : 1); delete u.fx.guard; return; }
+    delete u.fx.guard;
+    this.turnMult = (this.fast ? 1.15 : 1) * (1 + Math.min(5, this.combo - 1) * .06) * (this.dreamed ? 1.5 : 1) * (K.bet ? 1.6 : 1);
+    u.mp = Math.min(u.mmp, u.mp + 4 + (this.fast ? 2 : 0));
+    if (K.tempo) for (const x of this.live(this.allies)) { const n = Math.min(6, x.mmp - x.mp); x.mp += n; if (n) await this.v.fx({ t: 'mp', u: x, n }); }
     await this.v.allyStart(this);
-    for (const u of this.allies) {
-      if (u.hp <= 0 || u.fx.absent) continue;
-      if (u.fx.sleep) { await this.v.fx({ t: 'skip', u }); this.dec(u, 'sleep'); continue; }
-      delete u.fx.guard;
+    for (let k = K.encore ? 2 : 1; k > 0; k--) {
       const c = await this.v.command(this, u);
       if (c.type === 'flee' && !this.boss && !this.noFlee) { this.fled = true; await this.v.fx({ t: 'flee' }); return; }
-      this.expertHit = q.expert.includes(u) ? 1.25 : 1;
+      this.expertHit = q.own ? 1.25 : 1;
       if (c.type === 'attack') await this.act(u, { name: 'โจมตี', t: 'foe', k: FP.FACULTIES[u.ref.fac].atk === 'str' ? 'phys' : 'mag', pow: 1, el: 'phys' }, c.target);
       if (c.type === 'skill') { u.mp -= c.skill.mp; await this.act(u, c.skill, c.target); }
       if (c.type === 'item') { this.bag[c.item]--; await this.useItem(u, FP.ITEMS[c.item], c.target); }
@@ -166,7 +229,7 @@ FP.Battle = class {
     const T = this.targets(u, s, target);
     await this.v.fx({ t: 'act', u, s, T });
     const by = s.by ? u.st[s.by] : u.st.mag;
-    if (s.slow) { this.slow = Math.max(this.slow, s.slow + 1); await this.v.fx({ t: 'note', text: 'ศัตรูคิดช้าลง' }); }
+    if (s.slow) { this.slow = Math.max(this.slow, s.slow); await this.v.fx({ t: 'note', text: 'ศัตรูคิดช้าลง' }); }
     if (s.hint) { this.hint += s.hint; await this.v.fx({ t: 'note', text: `ตัดตัวเลือกผิดให้ ${s.hint} ข้อถัดไป` }); }
     for (const x of T) {
       if (s.k === 'phys' || s.k === 'mag') {
@@ -224,28 +287,21 @@ FP.Battle = class {
     await this.v.fx({ t: 'end' });
   }
 
-  /* ---------- ตาศัตรู ---------- */
-  async foeTurn() {
-    if (this.special) { await this.loseSpecial(); if (this.over) return; }
+  /* ---------- ศัตรูสวน: ตัวที่ถามข้อนั้นโจมตีคนที่ตอบพลาด (มีคนล่อเป้าจะรับแทน) ---------- */
+  async counter(u, mult = 1) {
+    const f = this.asker; if (this.over || f.hp <= 0) return;
+    if (f.fx.sleep) { await this.v.fx({ t: 'skip', u: f }); this.dec(f, 'sleep'); return; }
+    const pool = this.live(this.allies).filter(x => !x.fx.absent), one = pool.find(x => x.fx.taunt) || (pool.includes(u) ? u : pool[0]);
+    if (!one) return;
     await this.v.foeStart(this);
-    for (const f of this.foes) {
-      if (f.hp <= 0) continue;
-      if (f.fx.sleep) { await this.v.fx({ t: 'skip', u: f }); this.dec(f, 'sleep'); continue; }
-      const a = FP.weighted(f.m.acts.map(a => [a, a.w]));
-      const pool = this.live(this.allies).filter(u => !u.fx.absent);
-      if (!pool.length) return;
-      const lure = pool.find(u => u.fx.taunt);
-      const one = lure || FP.weighted(pool.map(u => [u, FP.FACULTIES[u.ref.fac].atk === 'str' ? 1.5 : 1]));
-      const T = a.all ? pool : [one];
-      await this.v.fx({ t: 'act', u: f, s: a, T });
-      for (const x of T) {
-        if (a.k !== 'buff') await this.hit(f, x, { ...a, el: 'phys' });
-        if (a.mpBurn) { x.mp = Math.max(0, x.mp - a.mpBurn); await this.v.fx({ t: 'mp', u: x, n: -a.mpBurn }); }
-        for (const [name, n, p] of a.fx || []) await this.status(x, name, n, p);
-      }
-      await this.v.fx({ t: 'end' });
-      if (this.over) return;
+    const a = FP.weighted(f.m.acts.map(a => [a, a.w])), T = a.all ? pool : [one];
+    await this.v.fx({ t: 'act', u: f, s: a, T });
+    for (const x of T) {
+      if (a.k !== 'buff') await this.hit(f, x, { ...a, pow: a.pow * mult * FP.COUNTER(this.allies.length), el: 'phys' });
+      if (a.mpBurn) { x.mp = Math.max(0, x.mp - a.mpBurn); await this.v.fx({ t: 'mp', u: x, n: -a.mpBurn }); }
+      for (const [name, n, p] of a.fx || []) await this.status(x, name, n, p);
     }
+    await this.v.fx({ t: 'end' });
   }
   dec(u, k) { if (--u.fx[k] <= 0) delete u.fx[k]; }
   async tick() {
@@ -258,7 +314,6 @@ FP.Battle = class {
       if (u.fx.regen) await this.heal(u, u.mhp * .1);
       for (const k of Object.keys(u.fx)) if (k !== 'sleep' && k !== 'guard') this.dec(u, k);
     }
-    if (this.slow > 0) this.slow--;
     await this.checkPhase();
   }
 
@@ -275,18 +330,18 @@ FP.Battle = class {
       const pool = this.live(this.allies).filter(u => !u.fx.absent);
       if (this.live(this.allies).length > 1 && pool.length) {
         this.special = { kind: 'roll', u: FP.pick(pool) };
-        await this.v.special(this, 'ขานชื่อ', `"${this.special.u.name}" ถ้าแพ้ข้อนี้จะถูกเช็กขาด ออกจากสนาม 2 รอบ`);
+        await this.v.special(this, 'ขานชื่อ', `"${this.special.u.name}" ถ้าตอบข้อของตัวเองพลาดจะถูกเช็กขาด ออกจากสนาม 2 รอบ`);
       }
     }
     if (b.m.gimmick === 'exam' && this.phase === 3 && (this.round - this.phaseAt) % 3 === 1) {
       this.special = { kind: 'exam' };
-      await this.v.special(this, 'หมดเวลา เก็บข้อสอบ!', 'แพ้ข้อนี้จะโดนโจมตีหนักทั้งทีม แต่ถ้าตอบถูก บอสจะมึนและรับความเสียหายเพิ่ม');
+      await this.v.special(this, 'หมดเวลา เก็บข้อสอบ!', 'รอบนี้ทีมต้องตอบถูกอย่างน้อยครึ่งหนึ่ง ไม่อย่างนั้นจะโดนโจมตีหนักทั้งทีม ถ้าทำได้ บอสจะมึนและรับความเสียหายเพิ่มในรอบถัดไป');
     }
   }
   async winSpecial() {
     const b = this.bossUnit; if (!b) return;
     if (this.special.kind === 'roll') { b.fx.defDown = 2; await this.v.fx({ t: 'note', text: `${this.special.u.name}: "มาแล้ว!" สมุดชะงัก เกราะลดลง` }); }
-    else { b.fx.stun = 1; await this.v.fx({ t: 'status', u: b, name: 'stun' }); }
+    else { b.fx.stun = 2; await this.v.fx({ t: 'status', u: b, name: 'stun' }); }
   }
   async loseSpecial() {
     const b = this.bossUnit; if (!b) return;
