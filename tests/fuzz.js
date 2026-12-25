@@ -1,0 +1,17 @@
+/* สุ่มทุกคณะ ทุกสาย ทุกสกิล ทุกไอเทม ทุกความยาก หาค่าที่ผิดปกติหรือการต่อสู้ที่ไม่จบ */
+const FP = require('./load')(); let bad = 0, used = new Set(); const ids = Object.keys(FP.MONSTERS), F = Object.keys(FP.FACULTIES);
+const nop = async () => {};
+(async () => {
+  for (let i = 0; i < 3000; i++) {
+    const party = ['hero', 'rice', 'mai', 'khun'].slice(0, FP.ri(1, 4)).map(id => { const c = FP.Char.make(id, id, FP.pick(F), FP.ri(0, 1), FP.ri(1, 8)); c.eq = Math.random() < .5 ? FP.pick(Object.keys(FP.EQUIPS)) : null; return c; });
+    const boss = Math.random() < .3, group = boss ? [FP.pick(['rollbook', 'proctor'])] : Array.from({ length: FP.ri(1, 3) }, () => FP.pick(ids.slice(0, 8)));
+    const diff = FP.pick(Object.keys(FP.DIFF)), b = new FP.Battle({ edu: FP.pick(Object.keys(FP.EDU)), area: FP.ri(1, 8), party, group, bag: { bread: 2, tea: 2, balm: 1, eraser: 2 }, used: {}, diff, dream: FP.ri(0, 100) });
+    const chk = () => { for (const u of [...b.allies, ...b.foes]) if (!(u.hp >= 0 && u.hp <= u.mhp && u.mp >= 0 && u.mp <= u.mmp && Number.isInteger(u.hp))) { bad++; console.log('ค่าผิด', u.name, u.hp, u.mhp, u.mp, u.mmp); } if (b.dream > 100 || Object.values(b.bag).some(v => v < 0)) { bad++; console.log('ฝัน/ของผิด'); } };
+    const v = { start: nop, wrong: nop, timeout: nop, reveal: nop, allyStart: nop, foeStart: nop, phase: nop, special: nop, fx: async () => chk(),
+      async ask(b, q, { time }) { if (!(time > 3)) { bad++; console.log('เวลาผิด', time); } if (new Set(q.choices).size !== 4 || q.out.includes(q.answer)) { bad++; console.log('ตัวเลือกผิด', q); } FP.pick([() => b.useTool('ask', q), () => b.useTool('eraser', q), nop])(); if (b.dream >= 100) return { type: 'dream' }; if (time !== Infinity && Math.random() < .15) return { type: 'timeout' }; return { type: 'answer', t: 5, i: Math.random() < .6 ? q.answer : FP.pick([0, 1, 2, 3].filter(i => !q.out.includes(i))) }; },
+      async command(b, u) { const dead = b.allies.filter(x => x.hp <= 0), S = FP.Char.skills(u.ref).filter(s => s.mp <= u.mp && (s.t !== 'dead' || dead.length)), tg = t => FP.pick(t === 'foe' ? b.live(b.foes) : t === 'dead' ? dead : b.live(b.allies)); const r = Math.random(); if (r < .7 && S.length) { const s = FP.pick(S); used.add(s.id); return { type: 'skill', skill: s, target: tg(s.t) }; } if (r < .8) { const k = FP.pick(['bread', 'tea']); if (b.bag[k] > 0) return { type: 'item', item: k, target: tg('ally') }; } if (r < .85) return { type: 'guard' }; if (r < .86) return { type: 'flee' }; return { type: 'attack', target: tg('foe') }; } };
+    const r = await Promise.race([b.run(v), new Promise((_, n) => setTimeout(() => n(new Error('ไม่จบ')), 8000))]); if (r.rounds > 400) { bad++; console.log('ยาวผิดปกติ', r.rounds, group); }
+  }
+  const all = F.reduce((n, f) => n + 1 + FP.FACULTIES[f].lines.reduce((m, l) => m + l.skills.length, 0), 0);
+  console.log(`3000 ไฟต์ ใช้สกิลครบ ${used.size}/${all} ผิดพลาด ${bad}`); process.exit(bad || used.size !== all ? 1 : 0);
+})();

@@ -1,0 +1,56 @@
+/* ตัวเล่นคัตซีน */
+FP.LOST = { lost: true };
+/* จอแนวตั้งเห็นภาพไม่เต็มความกว้าง ให้กล้องเลื่อนจากจุดแรกไปจุดสำคัญ (% แนวนอน) */
+FP.CG_PAN = { cg_01: [0, 86], cg_02: [0, 84], cg_03: [0, 90], cg_04: [19, 91], cg_05: [0, 50], cg_06: [4, 88], cg_07: [88, 50], cg_08: [0, 72], cg_09: [30, 74], cg_10: [0, 55], cg_11: [88, 52], cg_12: [17, 96] };
+FP.Scene = {
+  async play(name) {
+    const prev = FP.mode; FP.mode = 'scene'; FP.keys.clear();
+    const el = FP.h('div', { class: 'scene' }), art = FP.h('div', { class: 'cg' }), who = FP.h('div', { class: 'who' }), text = FP.h('p', { class: 'say' }), face = FP.h('div', { class: 'face' });
+    const next = FP.h('button', { class: 'next', onclick: () => advance() }, 'ต่อไป');
+    const skipB = FP.h('button', { class: 'skip', onclick: () => { s.skipping = true; advance(); advance(); } }, 'ข้ามฉากนี้');
+    const box = FP.h('div', { class: 'dialog', onclick: e => { if (e.target.tagName !== 'BUTTON') advance(); } }, face, FP.h('div', { class: 'words' }, who, text), next);
+    el.append(art, box, skipB); box.hidden = true;
+    let resolve = null, full = null, timer = 0, after = null;
+    const advance = () => {
+      if (full) { clearInterval(timer); text.textContent = full; full = null; if (!s.skipping) return; }
+      const r = resolve; resolve = null; r?.();
+    };
+    const key = e => { if (['Enter', 'Space', 'KeyZ'].includes(e.code)) { if (!e.repeat) advance(); return true; } };
+    FP.UI.push(el, { key, focus: next });
+    const line = (name, id, t) => new Promise(done => {
+      if (s.skipping) return done();
+      box.hidden = false; who.textContent = name || ''; who.hidden = !name; box.classList.toggle('narr', !name);
+      face.replaceChildren(...(id && FP.ART['port_' + id] ? [FP.Art.el('port_' + id, name)] : id && FP.ART['foe_' + id] ? [FP.Art.el('foe_' + id, name)] : [])); face.hidden = !face.children.length; box.classList.toggle('has', !face.hidden); face.firstChild?.classList.toggle('foe', !FP.ART['port_' + id]);
+      resolve = done; full = t; text.textContent = '';
+      const seg = [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(t)].map(x => x.segment);
+      if (FP.calmMotion || FP.Set.text === 0) { text.textContent = t; full = null; return; }
+      let i = 0; timer = setInterval(() => { i += 1; text.textContent = seg.slice(0, i).join(''); if (i >= seg.length) { clearInterval(timer); full = null; } }, 24 * FP.Set.text);
+    });
+    const s = {
+      skipping: false,
+      say(id, t) { if (id === 'khunOrMai') id = FP.S.party.some(c => c.id === 'khun') ? 'khun' : 'mai'; return line(FP.CAST[id].name, id, t); },
+      narr: t => line('', null, t),
+      async cg(id) { el.classList.add('full'); FP.Music.cg = id; const im = FP.Art.el(id, null, true), pan = FP.CG_PAN[id]; if (pan) im.style.cssText = `--a:${pan[0]}%;--b:${pan[1]}%`; art.replaceChildren(im); if (!s.skipping) await FP.sleep(150); },
+      async black() { el.classList.add('full'); art.replaceChildren(); box.hidden = true; if (!s.skipping) await FP.sleep(500); },
+      async shake() { if (FP.calmMotion || s.skipping) return; el.classList.add('shake'); await FP.sleep(400); el.classList.remove('shake'); },
+      sfx: n => { if (!s.skipping) FP.sfx(n); }, wait: ms => s.skipping ? null : FP.sleep(ms),
+      async choice(q, opts) { s.skipping = false; return FP.UI.ask(q, null, opts, opts.length - 1); },
+      async faculty(id) { s.skipping = false; box.hidden = true; const c = FP.S.party.find(p => p.id === id), r = await FP.UI.faculty(id, c.name); Object.assign(c, r); const st = FP.Char.stats(c); c.hp = st.hp; c.mp = st.mp; FP.UI.focus(next); },
+      async join(id) {
+        if (FP.S.party.some(c => c.id === id)) return;
+        s.skipping = false; box.hidden = true; const n = FP.CHARS[id].name, r = await FP.UI.faculty(id, n);
+        FP.S.party.push(FP.Char.make(id, n, r.fac, r.line, FP.S.party[0].lv)); FP.S.party[FP.S.party.length - 1].exp = FP.S.party[0].exp;
+        FP.sfx('up'); FP.UI.focus(next); await line('', null, `${n} เข้าร่วมทีม! คณะ${FP.FACULTIES[r.fac].name} (${FP.FACULTIES[r.fac].lines[r.line].name})`);
+      },
+      async fight(group, opt = {}) { s.skipping = false; box.hidden = true; const r = await FP.startBattle(group, { noFlee: true, ...opt }); if (!r.won) throw FP.LOST; FP.mode = 'scene'; FP.UI.focus(next); return true; },
+      then(f) { after = f; },
+    };
+    let ok = true;
+    try { await FP.SCENES[name](s); } catch (e) { if (e !== FP.LOST) { FP.UI.pop(el); FP.mode = 'world'; throw e; } ok = false; }
+    clearInterval(timer); FP.UI.pop(el); FP.Music.cg = null;
+    if (ok) { FP.mode = prev === 'title' ? 'world' : prev; if (after) after(); }
+    return ok;
+  },
+  /* ข้อความสั้นบนแผนที่ */
+  async lines(L) { FP.SCENES._tmp = async s => { for (const t of L) await s.narr(t); }; return this.play('_tmp'); },
+};

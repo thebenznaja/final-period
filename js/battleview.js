@@ -1,0 +1,192 @@
+/* หน้าจอต่อสู้: รับคำสั่งจากแกน FP.Battle แล้วแสดงผล */
+FP.BattleView = class {
+  constructor(bg, tutorial) { this.bg = bg; this.tutorial = tutorial; this.map = new Map(); this.last = {}; }
+  mount(b) {
+    const h = FP.h; this.b = b;
+    this.foes = h('div', { class: 'side foes' }); this.team = h('div', { class: 'side team' });
+    this.msg = h('div', { class: 'bmsg', role: 'status' }); this.panel = h('div', { class: 'panel' });
+    this.stage = h('div', { class: 'stage' }, h('div', { class: 'bgart' }, FP.Art.el(this.bg, 'ฉาก: ' + (FP.ART[this.bg]?.name || ''))), this.foes, this.team, this.msg);
+    this.el = h('div', { class: 'battle' }, this.stage, this.panel);
+    for (const u of b.foes) this.foes.append(this.unit(u));
+    for (const u of b.allies) this.team.append(this.unit(u));
+    FP.UI.push(this.el, { key: e => this.key(e) });
+  }
+  unit(u) {
+    const h = FP.h, foe = u.side === 'foe';
+    const o = { u, hp: h('i'), mp: h('i'), num: h('span', { class: 'num' }), fx: h('div', { class: 'ufx' }), pop: h('div', { class: 'pops' }) };
+    o.el = h('button', { class: 'unit' + (foe && u.m.boss ? ' boss' : ''), tabindex: -1, onclick: () => this.pick?.(u) },
+      h('div', { class: 'body' }, FP.Art.el(foe ? 'foe_' + u.id : 'unit_' + u.id, u.name), o.pop),
+      h('div', { class: 'info' }, h('div', { class: 'nm' }, h('b', {}, foe ? h('span', { class: 'lv' + (u.L > FP.S.party[0].lv + 1 ? ' hi' : '') }, 'Lv ' + u.L) : null, u.name), o.num),
+        h('div', { class: 'brow' }, h('i', { class: 'ic ic-hp' }), h('div', { class: 'bar hp' }, o.hp)), foe ? null : h('div', { class: 'brow' }, h('i', { class: 'ic ic-mp' }), h('div', { class: 'bar mp' }, o.mp)),
+        foe ? h('small', {}, `ถาม ${FP.EDU[this.b.edu].ask[u.m.boss ? 2 : u.m.lv]} · ` + (u.m.sub.length > 3 ? 'ทุกวิชา' : u.m.sub.map(s => FP.SUBJECTS[s].name).join(', '))) : null, o.fx));
+    this.map.set(u, o); this.sync(u); return o.el;
+  }
+  sync(u) {
+    const o = this.map.get(u);
+    o.hp.style.width = u.hp / u.mhp * 100 + '%'; o.mp.style.width = u.mp / u.mmp * 100 + '%';
+    o.num.textContent = u.side === 'ally' ? `${u.hp}/${u.mhp}` : Math.ceil(u.hp / u.mhp * 100) + '%';
+    o.fx.replaceChildren(...Object.keys(u.fx).map(k => FP.h('span', { class: FP.BAD.includes(k) || k === 'stun' ? 'bad' : '' }, FP.STATUS[k])), ...(u.shield ? [FP.h('span', {}, 'โล่ ' + u.shield)] : []));
+    o.el.classList.toggle('ko', u.hp <= 0); o.el.classList.toggle('absent', !!u.fx.absent);
+  }
+  syncAll() { for (const u of this.map.keys()) this.sync(u); }
+  say(t) { this.msg.textContent = t; this.msg.classList.toggle('on', !!t); }
+  pop(u, text, cls) { const p = FP.h('span', { class: 'pop ' + cls }, text); this.map.get(u).pop.append(p); setTimeout(() => p.remove(), 1000); }
+  key(e) {
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[e.code];
+    if (n != null && this.hot?.[n] && !this.hot[n].disabled && !e.repeat) { this.hot[n].click(); return true; }
+    if ((e.code === 'Escape' || e.code === 'KeyX') && this.back) { this.back(); return true; }
+  }
+  tap(label = 'ต่อไป') { // รอผู้เล่นกด
+    return new Promise(r => { const b = FP.h('button', { class: 'main wide', onclick: () => { b.remove(); r(); } }, label); this.foot.replaceChildren(b); FP.UI.focus(b); });
+  }
+
+  async start(b) {
+    this.mount(b); FP.sfx('foe'); FP.SkillFx.warm(this);
+    this.say(b.boss ? `${b.foes[0].name} ปรากฏตัว!` : 'มอนสเตอร์บุก!');
+    if (this.tutorial) await FP.UI.ask('วิธีสู้กับคำถาม', [
+      '1. ศัตรูถามคำถาม แล้วทั้งสองฝ่ายแข่งกันตอบ แถบเวลาคือศัตรูกำลังคิด ถ้าแถบเต็มก่อน มันจะชิงตอบ',
+      '2. ตอบผิดหรือหมดเวลา อีกฝ่ายจะได้ตอบแทน สลับกันไปจนกว่าจะมีคนตอบถูก',
+      '3. ฝ่ายที่ตอบถูกได้โจมตีทั้งทีม ตอบไวและตอบถูกติดกันยิ่งแรง',
+      'แถบ "ฝัน" จะเพิ่มเมื่อเราพลาดหรือเจ็บตัว เต็มเมื่อไรใช้เฉลยคำถามได้ทันที',
+    ], ['เข้าใจแล้ว']);
+    else await FP.wait(900);
+    this.say('');
+  }
+  head(q, steal) {
+    const b = this.b, L = FP.h;
+    return L('div', { class: 'qhead' }, L('b', {}, FP.SUBJECTS[q.subject].name), L('span', {}, FP.BANDS[q.band]), L('span', {}, 'ถามโดย ' + b.asker.name),
+      q.expert.length ? L('span', { class: 'good' }, q.expert.map(u => u.name).join(', ') + ' ถนัดวิชานี้ แรง +25%') : null,
+      b.combo > 1 ? L('span', { class: 'good' }, 'ถูกติดกัน ' + b.combo) : null);
+  }
+  ask(b, q, { steal, time }) {
+    return new Promise(done => {
+      const h = FP.h; let t = 0, prev = 0, raf = 0, fin = false;
+      for (const [u, o] of this.map) o.el.classList.toggle('asking', u === b.asker);
+      const end = r => { if (fin) return; fin = true; cancelAnimationFrame(raf); this.hot = null; done({ ...r, t }); };
+      const fill = h('i'), bar = h('div', { class: 'timer' + (steal ? ' steal' : '') }, fill);
+      const draw = () => {
+        const T = b.tools(q);
+        this.opts = q.choices.map((c, i) => h('button', { class: 'opt', disabled: q.out.includes(i), onclick: () => end({ type: 'answer', i }) }, h('b', {}, 'กขคง'[i]), h('span', {}, c), h('kbd', {}, String(i + 1))));
+        const use = n => { if (b.useTool(n, q)) { FP.sfx('tap'); draw(); } };
+        const tools = [
+          h('button', { disabled: !T.ask.on, onclick: () => use('ask') }, h('kbd', {}, '5'), T.ask.who ? (T.ask.who.id === 'hero' ? 'นึกทบทวน' : 'ถาม' + T.ask.who.name) : 'ไม่มีคนถนัด'),
+          h('button', { disabled: !T.eraser.on, onclick: () => use('eraser') }, h('kbd', {}, '6'), 'ยางลบ ×' + T.eraser.n),
+          h('button', { class: 'dream' + (T.dream.on ? ' ready' : ''), disabled: !T.dream.on, style: `--v:${T.dream.v}%`, onclick: () => end({ type: 'dream' }) }, h('kbd', {}, '7'), T.dream.on ? 'ใช้ฝันเฉลย!' : `ฝัน ${Math.floor(T.dream.v)}%`)];
+        this.hot = [...this.opts, ...tools];
+        this.foot = h('div', { class: 'tools' }, tools);
+        this.panel.replaceChildren(this.head(q),
+          h('div', { class: 'tline' }, h('span', {}, h('i', { class: 'ic ic-time' }), time === Infinity ? 'ไม่จับเวลา' : steal ? 'ถึงตาเราชิงตอบ!' : b.asker.name + ' กำลังคิด...'), time === Infinity ? null : bar),
+          h('p', { class: 'qtext' }, q.text), h('div', { class: 'opts' }, this.opts), this.foot,
+          T.sealed ? h('p', { class: 'hint' }, 'ห้ามลอก: ช่วงนี้ถามเพื่อนและใช้ยางลบไม่ได้') : '');
+      };
+      draw(); document.activeElement?.blur?.(); // ไม่โฟกัสคำตอบไว้ก่อน กันกดรัวแล้วตอบโดยไม่ตั้งใจ
+      const loop = now => {
+        if (fin) return;
+        if (prev && FP.UI.top?.el === this.el) t += Math.min(.1, (now - prev) / 1000); prev = now;
+        if (time !== Infinity) { fill.style.width = Math.min(100, t / time * 100) + '%'; bar.classList.toggle('late', t / time > .75); if (t >= time) return end({ type: 'timeout' }); }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    });
+  }
+  mark(q, i, cls) { const o = this.opts?.[i]; if (o) { o.classList.add(cls); o.disabled = true; } }
+  lock() { this.opts?.forEach(o => o.disabled = true); this.foot?.querySelectorAll('button').forEach(b => b.disabled = true); }
+  status(t, cls) { const s = this.panel.querySelector('.tline'); s?.replaceChildren(FP.h('b', { class: cls }, t)); }
+  async wrong(b, q, side, i) {
+    this.lock(); this.mark(q, i, 'wrong'); FP.sfx(side === 'ally' ? 'bad' : 'buzz');
+    this.status(side === 'ally' ? `ผิด! ${b.asker.name} ได้ตอบแทน` : `${b.asker.name} ตอบผิด! ถึงตาเรา`, side === 'ally' ? 'bad' : 'good');
+    await FP.wait(side === 'ally' ? 1300 : 1000);
+  }
+  async timeout(b, q, steal) {
+    this.lock(); FP.sfx('buzz'); this.status(steal ? `ช้าไป ${b.asker.name} ตอบต่อ` : `${b.asker.name} ชิงตอบก่อน!`, 'bad'); await FP.wait(1100);
+  }
+  async reveal(b, q, by) {
+    this.lock(); this.mark(q, q.answer, 'right'); FP.sfx(by === 'foe' ? 'bad' : 'ok');
+    this.status({ ally: b.fast ? 'ถูกต้อง ตอบไวด้วย!' : 'ถูกต้อง!', dream: 'ฝันบอกคำตอบ! พลังโจมตี +50%', foe: `${b.asker.name} ตอบถูก ศัตรูได้โจมตี` }[by], by === 'foe' ? 'bad' : 'good');
+    if (q.note) this.panel.querySelector('.qtext').append(FP.h('small', {}, q.note));
+    if (by === 'foe') await this.tap('จำไว้แล้ว ไปต่อ'); else await FP.wait(q.note ? 1900 : 900);
+  }
+  async allyStart(b) { this.syncAll(); }
+  async foeStart(b) { this.panel.replaceChildren(FP.h('p', { class: 'turn bad' }, 'ตาของศัตรู')); await FP.wait(300); }
+
+  /* เลือกคำสั่งของตัวละคร */
+  command(b, u) {
+    return new Promise(done => {
+      const h = FP.h, st = this.map.get(u).el; this.syncAll();
+      for (const o of this.map.values()) o.el.classList.remove('asking', 'acting'); st.classList.add('acting');
+      const end = c => { this.hot = this.back = this.pick = null; st.classList.remove('acting'); this.clearPick(); this.last[u.id] = c.type; FP.sfx('tap'); done(c); };
+      const show = (title, btns, back) => {
+        this.back = back || null; this.clearPick(); this.pick = null; this.hot = btns;
+        this.panel.replaceChildren(h('div', { class: 'qhead' }, h('b', {}, u.name), h('span', {}, title), back ? h('button', { class: 'back', onclick: back }, 'ย้อนกลับ') : null), h('div', { class: 'cmds' }, btns));
+        FP.UI.focus(btns.find(x => x.classList.contains('main') && !x.disabled) || btns.find(x => !x.disabled));
+      };
+      const btn = (label, sub, fn, dis, main) => h('button', { class: 'cmd' + (main ? ' main' : ''), disabled: dis, onclick: fn }, h('strong', {}, label), sub ? h('small', {}, sub) : null);
+      const target = (list, title, mk, back) => {
+        if (list.length === 1) return end(mk(list[0]));
+        show(title, list.map((x, i) => btn(x.name, x.side === 'foe' ? `เลือด ${Math.ceil(x.hp / x.mhp * 100)}%` + this.weakText(x) : `${x.hp}/${x.mhp}`, () => end(mk(x)), false, x === this.lastT || (!i && !list.includes(this.lastT)))), back);
+        list.forEach(x => this.map.get(x).el.classList.add('pickable')); this.pick = x => { if (list.includes(x)) { this.lastT = x; end(mk(x)); } };
+      };
+      const pickFor = (t, mk, back) => {
+        if (t === 'foe') return target(b.live(b.foes), 'เลือกเป้าหมาย', mk, back);
+        if (t === 'ally') return target(b.live(b.allies), 'ใช้กับใคร', mk, back);
+        if (t === 'dead') return target(b.allies.filter(x => x.hp <= 0), 'ชุบใคร', mk, back);
+        end(mk(null));
+      };
+      const anyDead = b.allies.some(x => x.hp <= 0);
+      const root = () => {
+        const L = this.last[u.id];
+        show(`เลือด ${u.hp}/${u.mhp} · สมาธิ ${u.mp}/${u.mmp}`, [
+          btn('โจมตี', 'ไม่เสียสมาธิ', () => pickFor('foe', target => ({ type: 'attack', target }), root), false, L !== 'skill'),
+          btn('สกิล', 'ใช้สมาธิ', skills, false, L === 'skill'),
+          btn('ไอเทม', 'ใช้ของในกระเป๋า', items, !Object.keys(FP.ITEMS).some(k => FP.ITEMS[k].t !== 'quiz' && b.bag[k] > 0)),
+          btn('ตั้งรับ', 'เจ็บครึ่งเดียว สมาธิ +5', () => end({ type: 'guard' })),
+          b.boss || b.noFlee ? null : btn('หนี', 'ออกจากการต่อสู้', () => end({ type: 'flee' })),
+        ].filter(Boolean));
+      };
+      const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(`${s.name}`, `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || (s.t === 'dead' && !anyDead), i === 1)), root);
+      const items = () => show('เลือกไอเทม', Object.entries(FP.ITEMS).filter(([k, it]) => it.t !== 'quiz' && b.bag[k] > 0).map(([k, it]) => btn(`${it.name} ×${b.bag[k]}`, it.desc, () => pickFor(it.t, target => ({ type: 'item', item: k, target }), items), it.t === 'dead' && !anyDead)), root);
+      root();
+    });
+  }
+  weak(e, el) { if (e.weak !== 1 || !el) return; const L = (FP.S.weak ||= {})[e.u.id] ||= []; if (!L.includes(el)) L.push(el); }
+  weakText(x) { const w = FP.S.weak?.[x.id]; return w?.length ? ' · แพ้ ' + w.map(e => FP.ELEMENTS[e]).join(' ') : ''; }
+  clearPick() { for (const o of this.map.values()) o.el.classList.remove('pickable'); }
+
+  async fx(e) {
+    const o = e.u && this.map.get(e.u);
+    if (e.u && !this.rec) this.sync(e.u);
+    /* สกิลของเรา: เก็บผลไว้ก่อน แล้วเล่นคัตซีนรวดเดียว */
+    if (e.t === 'act' && e.u.side === 'ally' && FP.SkillFx.on(e.s)) { this.rec = { e, ev: [], hp: e.u.hp }; if (o) o.el.classList.add('acting'); this.say(`${e.u.name}: ${e.s.name}`); return; }
+    if (this.rec && e.t !== 'end') { if (e.t === 'dmg') this.weak(e, this.rec.e.s.burn?.el || this.rec.e.s.el); this.rec.ev.push(e); return; }
+    if (this.rec) { const r = this.rec; this.rec = null; if (await FP.SkillFx.play(this, r)) { this.syncAll(); await FP.wait(260); } else { this.act = r.e; this.syncAll(); for (const x of r.ev) await this.fx(x); } }
+    if (e.t === 'act') {
+      this.act = e; this.say(`${e.u.name}: ${e.s.name}`); o.el.classList.add('acting');
+      if (e.u.side === 'ally') this.panel.replaceChildren(FP.h('p', { class: 'turn' }, `${e.u.name} ใช้ ${e.s.name}`));
+      this.syncAll(); await FP.wait(480);
+    }
+    if (e.t === 'end') { this.syncAll(); await FP.wait(260); for (const x of this.map.values()) x.el.classList.remove('acting'); this.say(''); }
+    if (e.t === 'dmg') {
+      this.pop(e.u, e.n ? String(e.n) : 'กันได้', 'd' + (e.crit ? ' crit' : ''));
+      if (e.weak === 1) { this.pop(e.u, 'แพ้ทาง!', 'w'); this.weak(e, this.act?.s.el); }
+      if (e.weak === -1) this.pop(e.u, 'ต้านทาน', 'r');
+      FP.sfx(e.u.side === 'foe' ? 'hit' : 'hurt'); o.el.classList.remove('hit'); void o.el.offsetWidth; o.el.classList.add('hit'); await FP.wait(330);
+    }
+    if (e.t === 'heal' && e.n) { this.pop(e.u, '+' + e.n, 'h'); FP.sfx('heal'); await FP.wait(220); }
+    if (e.t === 'mp') { this.pop(e.u, `สมาธิ ${e.n > 0 ? '+' : ''}${e.n}`, 'h'); await FP.wait(220); }
+    if (e.t === 'revive') { this.pop(e.u, 'ลุกขึ้นแล้ว!', 'h'); FP.sfx('up'); await FP.wait(400); }
+    if (e.t === 'shield') { this.pop(e.u, 'โล่ ' + e.n, 'h'); await FP.wait(150); }
+    if (e.t === 'status') { this.pop(e.u, FP.STATUS[e.name], FP.BAD.includes(e.name) ? 'r' : 'h'); await FP.wait(200); }
+    if (e.t === 'miss') { this.pop(e.u, 'ไม่ติด', 'r'); await FP.wait(180); }
+    if (e.t === 'guard') { this.pop(e.u, 'ตั้งรับ', 'h'); await FP.wait(250); }
+    if (e.t === 'skip') { this.say(`${e.u.name} หลับอยู่`); await FP.wait(700); this.say(''); }
+    if (e.t === 'ko') { await FP.wait(320); }
+    if (e.t === 'note') { this.say(e.text); await FP.wait(1100); this.say(''); }
+    if (e.t === 'flee') { this.say('หนีออกมาได้'); await FP.wait(600); }
+  }
+  async special(b, title, text) { FP.sfx('crash'); await FP.UI.ask(title, text, ['รับทราบ']); }
+  async phase(b, p) {
+    FP.sfx('crash');
+    await FP.UI.ask(p === 2 ? 'ห้ามลอก!' : 'สิบนาทีสุดท้าย', p === 2 ? 'ผู้คุมสอบเดินลงจากเวที เวลาตอบสั้นลง และถามเพื่อนหรือใช้ยางลบไม่ได้' : 'หน้าปัดนาฬิกาเริ่มร้าว ถามเพื่อนและใช้ยางลบได้อีกครั้ง แต่มันจะเก็บข้อสอบเป็นระยะ', ['สู้ต่อ']);
+  }
+  close() { FP.UI.pop(this.el); }
+};

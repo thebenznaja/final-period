@@ -1,0 +1,3 @@
+/* ใครโชว์สกิลคณะไหนในหน้าดูตัวอย่าง และศัตรูที่ใช้เป็นเป้า */
+FP.FXSHOW = { me: { pe: 'khun', arts: 'hero', sci: 'mai', med: 'rice', eng: 'mai', music: 'hero' }, foe: { pe: 'desk', arts: 'dict', sci: 'ink', med: 'bones', eng: 'globe', music: 'speaker' }, foes: { pe: ['desk', 'chalk', 'rubber'], arts: ['dict', 'ink', 'rubber'], sci: ['ink', 'bones', 'chalk'], med: ['bones', 'ink', 'chalk'], eng: ['globe', 'speaker', 'desk'], music: ['speaker', 'globe', 'rubber'] },
+  cast(sk, me) { const X = FP.SKFX[sk.id]; return { me: me || this.me[sk.fac], team: ['hero', 'rice', 'mai', 'khun'], foes: X.foes === 3 ? this.foes[sk.fac] : [this.foe[sk.fac]], bg: X.bg, sum: X.sum }; } };

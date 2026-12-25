@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คาบสุดท้าย</title>
+<meta name="claude:search" content="เกม RPG สไตล์ JRPG ธีมโรงเรียนไทย เดินสำรวจอาคารเรียน ดูคัตซีน และสู้กับมอนสเตอร์ด้วยการแข่งตอบคำถามความรู้ เลือกคณะ สายสกิล และชวนเพื่อนเข้าทีม เล่นจบด่าน 1 ได้ ภาพอนิเมะเซลเชดโทนแดดบ่ายกับม่วงสนธยา A Thai school quiz-battle JRPG with anime-style art.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@600;700&family=Sarabun:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="map" aria-label="แผนที่โรงเรียน"></canvas>
+  <div id="hud" hidden>
+    <div id="info"><b id="where"></b><span id="goal"></span><div id="mini"></div></div>
+    <button id="menuB" type="button">เมนู</button>
+    <div id="keys">เดิน: ลูกศร/WASD หรือคลิก · ดู/คุย: Z · แกล้งหลับ: X · เมนู: M</div>
+    <div id="pad" aria-label="ปุ่มทิศทาง"><i></i><i></i><i></i><i></i></div>
+    <div id="btns"><button id="nap" type="button" aria-pressed="false">แกล้งหลับ</button><button id="act" type="button">ดู</button></div>
+  </div>
+  <div id="fade"></div>
+  <div id="toasts"></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/questions_edu.js"></script>
+<script src="js/classes.js"></script>
+<script src="js/monsters.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/artready.js"></script>
+<script src="js/art.js"></script>
+<script src="js/story.js"></script>
+<script src="js/scene.js"></script>
+<script src="fx/data.js"></script>
+<script src="fx/engine.js"></script>
+<script src="fx/cast.js"></script>
+<script src="fx/skills.js"></script>
+<script src="fx/summons.js"></script>
+<script src="fx/hits.js"></script>
+<script src="fx/game.js"></script>
+<script src="js/battleview.js"></script>
+<script src="js/mapart.js"></script>
+<script src="js/musiclist.js"></script>
+<script src="js/music.js"></script>
+<script src="js/world.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

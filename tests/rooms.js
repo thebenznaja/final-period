@@ -1,0 +1,10 @@
+/* ถ่ายภาพทุกห้อง: node tests/rooms.js โฟลเดอร์ [m|d] */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), [O, only = 'md'] = process.argv.slice(2); fs.mkdirSync(O, { recursive: true });
+const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp' };
+const srv = http.createServer((q, s) => fs.readFile(path.join(R, q.url === '/' ? 'index.html' : q.url), (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': T[q.url.split('.').pop()] || 'text/html' }); s.end(d); })).listen(0, async () => {
+  const br = await chromium.launch(), at = { room45: [7, 9], hall3: [11, 3], room43: [6, 6], store3: [5, 6], hall2: [15, 3], library: [9, 7], lab: [8, 7], staff: [7, 6], hall1: [17, 4], nurse: [6, 4], coop: [5, 4], hallBig: [10, 8] };
+  await Promise.all([[1100, 720, 'd'], [390, 844, 'm']].filter(v => only.includes(v[2])).map(async ([w, h, n]) => { const pg = await br.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }); pg.on('pageerror', e => { console.log('ERR', e.message); process.exitCode = 1; }); await pg.route(/googleapis|gstatic/, r => r.abort()); await pg.goto('http://localhost:' + srv.address().port); await pg.waitForSelector('.title');
+    for (const [id, [x, y]] of Object.entries(at)) { await pg.evaluate(([id, x, y]) => { FP.UI.stack.slice().forEach(l => FP.UI.pop(l.el)); const S = FP.fresh('ต้นหน', 'normal'); S.party = ['hero', 'rice', 'mai'].map(k => FP.Char.make(k, FP.CHARS[k]?.name || 'ต้นหน', 'pe', 0, 6)); Object.assign(S, { map: id, x, y }); S.flags = { started: 1, napLesson: 1, rice: 1, mai: 1, key: 1, gateOpen: 1 }; for (const k in FP.MAPS) S.flags[k] = 1; FP.resume(S); FP.World.pl.safe = 99; }, [id, x, y]); await pg.waitForTimeout(500);
+      const ms = await pg.evaluate(() => { const a = performance.now(); for (let i = 0; i < 20; i++) FP.World.draw(i); FP.World.ctx.getImageData(0, 0, 1, 1); return (performance.now() - a) / 20; }); await pg.screenshot({ path: `${O}/${n}_${id}.png` }); console.log(n, id, ms.toFixed(1) + 'ms'); } }));
+  await br.close(); srv.close();
+});

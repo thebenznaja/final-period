@@ -1,0 +1,8 @@
+"""ภาพบุคคลอัญเชิญ art/sum/*.png → assets/sum_*.webp (ปลายล่างจางหาย)  วาง art/src/sum_*.png เพื่อใช้ภาพอื่นแทน"""
+import glob, os, numpy as np
+from PIL import Image
+H = os.path.dirname(os.path.abspath(__file__)); src = {os.path.basename(f): f for d in ('sum', 'src') for f in sorted(glob.glob(os.path.join(H, d, 'sum_*.png')))}
+for n, f in src.items():
+    im = Image.open(f).convert('RGBA'); im = im.crop(im.getchannel('A').getbbox()); im.thumbnail((1000, 960), Image.LANCZOS); a = np.array(im).astype(float); h = a.shape[0]
+    a[..., 3] *= np.clip((h - np.arange(h)) / (h * .16), 0, 1)[:, None]; Image.fromarray(a.astype('uint8')).save(os.path.join(H, '../assets', n[:-4] + '.webp'), quality=86, method=5)
+print(len(src))
