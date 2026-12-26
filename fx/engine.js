@@ -158,8 +158,8 @@ class Stage {
   /* cfg: {me:'hero', team:[...], foes:[...], bg} จัดวางตามจอแนวนอนหรือแนวตั้ง */
   async cast(cfg) {
     this.clear(); const tall = this.H > this.W, A = 'assets/';
-    await Promise.all([load('fx/tex.webp'), load(A + cfg.bg + '.webp'), ...cfg.team.flatMap(u => Object.keys(FP.POSE[u]).filter(p => p !== 'hit').map(p => load(`${A}pose_${u}_${p}.webp`))), load(`${A}port_${cfg.me}.webp`), ...(cfg.ports ? cfg.team.map(u => load(`${A}port_${u}.webp`)) : []), ...(cfg.sum ? FP.sumSrc(cfg.sum).map(load) : []), ...cfg.foes.map(f => load(`${A}foe_${f}.webp`)), document.fonts?.load(`700 40px Kanit`, 'กA')].map(p => Promise.resolve(p)));
-    this.bg = A + cfg.bg + '.webp'; this.port = `${A}port_${cfg.me}.webp`; this.who = cfg.me;
+    await Promise.all([load('fx/tex.webp'), load(A + cfg.bg + '.webp'), ...cfg.team.flatMap(u => Object.keys(FP.POSE[u]).filter(p => p !== 'hit').map(p => load(`${A}pose_${u}_${p}.webp`))), load(`${A}cast_${cfg.me}.webp`), ...(cfg.ports ? cfg.team.map(u => load(`${A}cast_${u}.webp`)) : []), ...(cfg.sum ? FP.sumSrc(cfg.sum).map(load) : []), ...cfg.foes.map(f => load(`${A}foe_${f}.webp`)), document.fonts?.load(`700 40px Kanit`, 'กA')].map(p => Promise.resolve(p)));
+    this.bg = A + cfg.bg + '.webp'; this.port = `${A}cast_${cfg.me}.webp`; this.who = cfg.me;
     const un = (src, side, x, y, h, name) => { const i = Img[src].i, u = { src, side, x, y, h, w: h * i.width / i.height, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, a: 1, tint: null, ta: 0, aura: null, aa: 0, split: 0, jit: 0, ghost: [], name, ph: rnd(6), get cx() { return this.x + this.ox; }, get cy() { return this.y + this.oy - this.h * .5; }, get top() { return this.y + this.oy - this.h; }, get fy() { return this.y + this.oy; } }; this.units.push(u); return u; };
     const n = cfg.foes.length, fp = tall ? (n > 1 ? [[330, 480, 205], [130, 440, 180], [540, 440, 180]] : [[270, 500, 320]]) : n > 1 ? [[350, 590, 250], [150, 540, 215], [555, 540, 215]] : [[330, 600, 350]];
     this.foes = cfg.foes.map((f, i) => un(`${A}foe_${f}.webp`, 'foe', ...fp[i], f));

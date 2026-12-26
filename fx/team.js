@@ -9,7 +9,7 @@ const panels = (S, dur, F) => {
   const { W, H } = S, n = S.team.length, tall = H > W, sk = tall ? .1 : .16;
   S.top(dur, (c, p, t) => {
     const out = E.in3(clamp((t - dur + .22) / .22)); S.team.forEach((m, i) => {
-      const f = FAC[F[i]], q = E.out5(clamp(t * 2.6 - i * .42)), d = i % 2 ? 1 : -1, off = (1 - q) * d + out * -d, im = Img[`assets/port_${m.name}.webp`].i, [ex, ey] = FP.FXEYE[m.name]; let P, cx, cy, w;
+      const f = FAC[F[i]], q = E.out5(clamp(t * 2.6 - i * .42)), d = i % 2 ? 1 : -1, off = (1 - q) * d + out * -d, im = Img[`assets/cast_${m.name}.webp`].i, [ex, ey] = FP.FXEYE[m.name]; let P, cx, cy, w;
       if (tall) { const h = H / n, y0 = i * h, k = W * sk; P = [[0, y0 + (i ? k : 0)], [W, y0 - (i ? k : 0)], [W, y0 + h - (i < n - 1 ? k : 0)], [0, y0 + h + (i < n - 1 ? k : 0)]].map(([x, y]) => [x + off * W, y]); cx = W * .6 + off * W; cy = y0 + h * .5; w = Math.max(W * .8, h * 1.5); }
       else { const h = W / n, x0 = i * h, k = H * sk; P = [[x0 + (i ? k : 0), 0], [x0 + h + (i < n - 1 ? k : 0), 0], [x0 + h - (i < n - 1 ? k : 0), H], [x0 - (i ? k : 0), H]].map(([x, y]) => [x, y + off * H]); cx = x0 + h * .5; cy = H * .42 + off * H; w = Math.max(h * 1.5, H * .82); }
       c.save(); c.beginPath(); P.forEach((a, j) => j ? c.lineTo(...a) : c.moveTo(...a)); c.closePath(); c.save(); c.clip(); const g = c.createLinearGradient(P[0][0], P[0][1], P[2][0], P[2][1]); g.addColorStop(0, f.col); g.addColorStop(1, f.deep); c.fillStyle = g; c.fillRect(0, 0, W, H); speed(c, W, H, t + i, f.hi, 12, d);

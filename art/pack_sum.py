@@ -7,3 +7,6 @@ for n, f in src.items():
     if not n.endswith('_full.png'): a[..., 3] *= np.clip((h - np.arange(h)) / (h * .16), 0, 1)[:, None]
     Image.fromarray(a.astype('uint8')).save(os.path.join(H, '../assets', n[:-4] + '.webp'), quality=86, method=5)
 print(len(src))
+# หน้าตอนร่ายเวท cast_*.png คงกรอบ 2:3 ไว้ให้ตำแหน่งตาตรงกับ EYE ใน fx/cast.js
+for f in sorted(glob.glob(os.path.join(H, 'src', 'cast_*.png'))):
+    im = Image.open(f); im.thumbnail((896, 1344), Image.LANCZOS); im.save(os.path.join(H, '../assets', os.path.basename(f)[:-4] + '.webp'), quality=86, method=5)

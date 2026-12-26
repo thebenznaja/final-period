@@ -30,7 +30,7 @@ FP.SkillFx = {
   /* โหลดภาพไว้ก่อนระหว่างที่ผู้เล่นตอบคำถาม */
   warm(v) {
     if (FP.Set.fx === 'off') return; const A = 'assets/', L = ['fx/tex.webp', `${A}${v.bg}.webp`, ...v.b.foes.map(f => `${A}foe_${f.id}.webp`)];
-    for (const u of v.b.allies) { L.push(...Object.keys(FP.POSE[u.id]).map(p => `${A}pose_${u.id}_${p}.webp`), `${A}port_${u.id}.webp`); for (const s of FP.Char.skills(u.ref)) if (s.summon) L.push(...FP.sumSrc(FP.SKFX[s.id].sum)); }
+    for (const u of v.b.allies) { L.push(...Object.keys(FP.POSE[u.id]).map(p => `${A}pose_${u.id}_${p}.webp`), `${A}cast_${u.id}.webp`); for (const s of FP.Char.skills(u.ref)) if (s.summon) L.push(...FP.sumSrc(FP.SKFX[s.id].sum)); }
     for (const f of new Set(L)) Promise.resolve(load(f)).catch(() => {});
   },
   fit() {
