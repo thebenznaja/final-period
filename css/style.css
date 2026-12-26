@@ -182,3 +182,12 @@ h1 { font-size: clamp(46px, 9vw, 68px); line-height: 1.3; text-shadow: 0 4px 0 #
 .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0; align-items: end; } .steps li { text-align: center; background: var(--lift); border: 1.5px solid var(--hair); padding: 6px 2px; border-radius: 4px; } .steps li:nth-child(2) { padding-top: 14px; } .steps li:nth-child(3) { padding-top: 22px; } .steps li:nth-child(4) { padding-top: 30px; } .steps li:nth-child(5) { padding-top: 38px; } .steps .on { background: #24424d; border-color: var(--mint); color: var(--mint); } .steps .now { border-color: var(--sun); color: var(--sun); }
 .mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .mcard { min-height: 74px; padding: 4px; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; background: repeating-linear-gradient(45deg, #5a2f52 0 8px, #6d3a5e 8px 16px); } .mcard.up { background: var(--paper); color: var(--ink); } .mcard.ok { background: #24424d; border-color: var(--mint); color: var(--mint); }
 @media (max-width: 620px) { .mgrid { grid-template-columns: repeat(3, 1fr); } .mcard { min-height: 64px; font-size: 15px; } .booth .box { padding: 16px 14px; } }
+
+/* ด่าน 3 */
+#noise { position: relative; margin-top: 7px; height: 20px; background: #15102a; border: 1.5px solid #7fd6d0; border-radius: 10px; overflow: hidden; }
+#noise i { position: absolute; inset: 0 auto 0 0; width: 0; background: #2f8f88; } #noise.hot i { background: #d2464f; } #noise.hot { border-color: #ff777e; } #noise span { position: absolute; inset: 0; text-align: center; font-size: 13px; line-height: 17px; }
+#noise[hidden] { display: none; }
+.qtext .gap { font-style: normal; color: var(--sun); letter-spacing: -.05em; }
+.unit.guised .art:not(.guise) { opacity: 0; } .foes .art.guise { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%) scaleX(-1); height: 100%; width: auto; max-width: none; }
+.clue.off { opacity: .5; }
+@media (max-width: 620px) { .menu nav button { padding-inline: 11px; } }

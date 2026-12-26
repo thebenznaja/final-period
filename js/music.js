@@ -1,7 +1,7 @@
 /* ดนตรีประกอบ: ดูจากสถานะเกมว่าควรเล่นเพลงไหน แล้วเฟดสลับให้เอง */
 FP.Music = {
-  MAPS: { room45: 'still', hall3: 'floor3', room43: 'floor3', store3: 'floor3', hall2: 'floor2', library: 'mystery', lab: 'mystery', staff: 'floor2', hall1: 'floor1', nurse: 'safe', coop: 'shop', hallBig: 'stage', fgate: 'shop', falley: 'shop', fcourt: 'friend', fart: 'mystery', fmusic: 'still', fstage: 'stage' },
-  CG: { cg_01: 'school', cg_02: 'evil', cg_03: 'still', cg_04: 'evil', cg_05: 'friend', cg_06: 'friend', cg_07: 'evil', cg_08: 'friend', cg_09: 'shop', cg_10: 'evil', cg_11: 'ending', cg_12: 'ending', cg_13: 'shop', cg_14: 'evil', cg_15: 'mystery', cg_16: 'evil', cg_17: 'ending' },
+  MAPS: { room45: 'still', hall3: 'floor3', room43: 'floor3', store3: 'floor3', hall2: 'floor2', library: 'mystery', lab: 'mystery', staff: 'floor2', hall1: 'floor1', nurse: 'safe', coop: 'shop', hallBig: 'stage', fgate: 'shop', falley: 'shop', fcourt: 'friend', fart: 'mystery', fmusic: 'still', fstage: 'stage', lhall: 'mystery', lstack: 'mystery', lthai: 'still', ltale: 'floor3', lhist: 'floor2', lcard: 'stage' },
+  CG: { cg_01: 'school', cg_02: 'evil', cg_03: 'still', cg_04: 'evil', cg_05: 'friend', cg_06: 'friend', cg_07: 'evil', cg_08: 'friend', cg_09: 'shop', cg_10: 'evil', cg_11: 'ending', cg_12: 'ending', cg_13: 'shop', cg_14: 'evil', cg_15: 'mystery', cg_16: 'evil', cg_17: 'ending', cg_18: 'mystery', cg_19: 'still', cg_20: 'still', cg_21: 'still', cg_22: 'friend', cg_23: 'ending' },
   VOL: .42, cache: new Map(), cg: null, fight: null, jingle: null, now: null, fail: [],
   want() {
     if (!FP.Set.music) return null;
@@ -11,7 +11,7 @@ FP.Music = {
     if (FP.mode === 'scene' && this.cg) return this.CG[this.cg];
     return FP.World?.map ? this.MAPS[FP.S?.map] || 'still' : this.now;
   },
-  battle(group) { this.jingle = null; this.fight = group.includes('proctor') || group.includes('emcee') ? 'final' : group.includes('rollbook') || group.some(g => FP.MONSTERS[g].rival) ? 'boss' : 'battle'; },
+  battle(group) { this.jingle = null; this.fight = group.includes('proctor') || group.includes('emcee') || group.includes('lib') ? 'final' : group.includes('rollbook') || group.includes('torn') || group.some(g => FP.MONSTERS[g].rival) ? 'boss' : 'battle'; },
   ctx() {
     if (this.A) return this.A;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;

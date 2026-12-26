@@ -15,5 +15,10 @@ for who in ['hero', 'rice', 'mai', 'khun']:
         al = np.clip((al - .18) / .72, 0, 1); im2 = Image.fromarray(np.dstack([rgb[y * 2:(y + h) * 2, x * 2:(x + w) * 2], (al * 255).astype('uint8')]))
         feet = np.where((m > .5)[int(h * .9):].any(0))[0]; c = w / 2 if name == 'ko' else (feet[0] + feet[-1]) / 2; k = .9; im2 = im2.resize((round(w * 2 * k), round(h * 2 * k)), Image.LANCZOS)
         p = f'{A}/pose_{who}_{name}.webp'; im2.save(p, quality=86, method=5); size += os.path.getsize(p); info[who][name] = [round(w / h0, 3), round(h / h0, 3), round(c / w, 3)]
+# ใบบัว: ยังไม่มีแผ่น 9 ท่า ใช้ภาพเต็มตัวภาพเดียวไปก่อน (วาง art/poses/bua.png กับ bua_x2.webp แล้วเพิ่มชื่อในรายการด้านบนเมื่อมีแผ่นจริง)
+if 'bua' not in info and os.path.exists(f'{H}/src/unit_bua.png'):
+    b = Image.open(f'{H}/src/unit_bua.png'); b.thumbnail((700, 860), Image.LANCZOS); h0 = b.height; info['bua'] = {}
+    for name in N:
+        i = b.rotate({'ko': 90, 'hit': -7, 'weak': 5, 'strike': 6}.get(name, 0), expand=True, resample=Image.BICUBIC); i = i.crop(i.getchannel('A').getbbox()); p = f'{A}/pose_bua_{name}.webp'; i.save(p, quality=86, method=5); info['bua'][name] = [round(i.width / h0, 3), round(i.height / h0, 3), .5]
 open(os.path.join(H, '..', 'js', 'poses.js'), 'w').write('/* สร้างโดย art/pack_pose.py: ขนาดและจุดยืนของแต่ละท่า เทียบกับความสูงท่ายืน */\nFP.POSE = ' + json.dumps(info) + ';\n')
 print(size // 1024, 'KB')

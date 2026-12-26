@@ -1,8 +1,8 @@
 /* แผนที่เดินได้: วาดบน canvas ภาพมาจาก FP.ART_READY ถ้าไม่มีไฟล์จะวาดรูปทรงแทน */
-FP.SIGN_ART = { 'โต๊ะครู': 'tile_table', 'ประตูดาดฟ้า': 'obj_door', 'ประตูหน้าอาคาร': 'obj_door', 'สะพานกลับอาคาร 1': 'obj_door', 'ป้ายกำหนดการ': 'obj_lectern', 'ภาพถ่ายหมู่เก่า': 'obj_lectern', ...Object.fromEntries(['ซุ้มปาลูกโป่ง', 'ซุ้มบันไดใจกล้า', 'ซุ้มจับคู่ความจำ', 'ซุ้มแลกของรางวัล', 'ซุ้มเก้าอี้ว่าง', 'ซุ้มเพื่อนร่วมคลื่น', 'ซุ้มชู้ตไม่มีพลาด'].map(n => [n, 'obj_booth'])), 'ตู้เก็บไม้กวาด': '*closet', 'แท่นอ่านหนังสือ': 'obj_lectern', 'กรงลวดตาข่าย': '*cage', 'ตู้กุญแจ': '*keybox' };
+FP.SIGN_ART = { 'โต๊ะครู': 'tile_table', 'ประตูดาดฟ้า': 'obj_door', 'ประตูหน้าอาคาร': 'obj_door', 'สะพานกลับอาคาร 1': 'obj_door', 'ป้ายกำหนดการ': 'obj_lectern', 'ภาพถ่ายหมู่เก่า': 'obj_lectern', ...Object.fromEntries(['ซุ้มปาลูกโป่ง', 'ซุ้มบันไดใจกล้า', 'ซุ้มจับคู่ความจำ', 'ซุ้มแลกของรางวัล', 'ซุ้มเก้าอี้ว่าง', 'ซุ้มเพื่อนร่วมคลื่น', 'ซุ้มชู้ตไม่มีพลาด'].map(n => [n, 'obj_booth'])), ...Object.fromEntries(['เคาน์เตอร์คืนหนังสือ', 'บอร์ดประกาศเก่า', 'กระดานสืบสวน', 'กล่องบัตรยืมเก่า', 'หน้าสุดท้าย'].map(n => [n, 'obj_lectern'])), ...Object.fromEntries(['สมุดที่ตกอยู่', ...['ทศกัณฐ์', 'เจ้าเงาะ', 'เสียงปี่', 'บ้านคุณยาย', 'รองเท้าแก้ว', 'ปราสาทหลับ', 'กรุงเก่า', 'ศิลาจารึก', 'กรุงใหม่'].map(n => 'หน้าขาด: ' + n)].map(n => [n, 'obj_book'])), 'ริบบิ้นสีส้ม': '*ribbon', 'ยางลบก้อนเก่า': '*eraser', 'ตู้เก็บไม้กวาด': '*closet', 'แท่นอ่านหนังสือ': 'obj_lectern', 'กรงลวดตาข่าย': '*cage', 'ตู้กุญแจ': '*keybox' };
 FP.World = {
   SOLID: new Set('#WDTKLQGP'),
-  BIG: { proctor: 1, emcee: 1 },
+  BIG: { proctor: 1, emcee: 1, lib: 1 },
   VX: { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] },
   init() {
     this.cv = FP.$('map'); this.ctx = this.cv.getContext('2d');
@@ -53,7 +53,8 @@ this.fit();
     if (['KeyX', 'ShiftLeft'].includes(e.code)) this.nap();
     if (['Escape', 'KeyM'].includes(e.code)) FP.Menu.open();
   },
-  nap(v) { const p = this.pl; if (!p || FP.mode !== 'world') return; p.sleep = v ?? !p.sleep; this.path = null; FP.sfx('tap'); FP.HUD(); },
+  nap(v) { const p = this.pl; if (!p || FP.mode !== 'world') return; p.sleep = v ?? !p.sleep; this.path = null; FP.sfx('tap'); FP.HUD(); if (p.sleep && FP.S.flags.named && this.foes.some(f => this.sees(f))) FP.UI.toast('มอนสเตอร์ระดับสูงเห็นชื่อเราแล้ว แกล้งหลับหลอกไม่ได้'); },
+  sees(f) { return !!FP.S.flags.named && f.d.group.some(g => FP.MONSTERS[g].at >= 12); }, // เขียนชื่อแล้ว ตัวใหญ่มองเห็นแม้แกล้งหลับ
   goto(x, y) {
     const p = this.pl; if (p.sleep) this.nap(false);
     const e = this.ent(x, y), start = [p.tx, p.ty].join(), from = new Map([[start, null]]), q = [[p.tx, p.ty]], reach = e?.reach || 1;
@@ -113,7 +114,7 @@ this.fit();
   },
   slide(o, dt, sp) { if (o.p < 1) { o.p = Math.min(1, o.p + dt * sp); o.fx = o.x + (o.tx - o.x) * o.p; o.fy = o.y + (o.ty - o.y) * o.p; if (o.p === 1) { o.x = o.tx; o.y = o.ty; return true; } } return false; },
   update(dt) {
-    const p = this.pl; FP.S.time += dt; if (p.safe > 0) p.safe -= dt;
+    const p = this.pl; FP.S.time += dt; if (p.safe > 0) p.safe -= dt; FP.Lib?.tick(dt);
     if (this.slide(p, dt, 5.4)) { this.step(); if (FP.mode !== 'world' || this.pl !== p) return; if (this.path && !this.path.length) this.arrive(); }
     if (p.p === 1 && FP.mode === 'world' && !FP.UI.top) {
       const k = [...FP.keys].pop(); let v = k ? FP.DIRKEYS[k] : FP.pad;
@@ -124,9 +125,9 @@ this.fit();
     const n = this.target(); if (n !== this.near) { this.near = n; FP.HUD(); }
     for (const f of this.foes) {
       const far = Math.abs(f.fx - p.fx) + Math.abs(f.fy - p.fy);
-      if (f.stun > 0) { f.stun -= dt; continue; }
+      if (f.stun > 0) { f.stun -= dt; continue; } const asleep = p.sleep && !this.sees(f);
       if (!f.d.guard) {
-        if (p.sleep) { if (f.mode === 'chase') { f.mode = 'lost'; f.t = 2.5; } }
+        if (asleep) { if (f.mode === 'chase') { f.mode = 'lost'; f.t = 2.5; } }
         else if (f.mode !== 'lost' && far < 5.2 && p.safe <= 0) { if (f.mode !== 'chase') { f.mode = 'chase'; FP.sfx('buzz'); } }
         else if (f.mode === 'chase' && far > 7) f.mode = 'walk';
         if (f.mode === 'lost') { f.t -= dt; if (f.t <= 0) f.mode = 'walk'; }
@@ -139,7 +140,7 @@ this.fit();
           if (step) { f.tx = f.x + step[0]; f.ty = f.y + step[1]; f.p = 0; }
         }
       }
-      if (!p.sleep && p.safe <= 0 && Math.abs(f.fx - p.fx) + Math.abs(f.fy - p.fy) < .8) return this.clash(f);
+      if (!asleep && p.safe <= 0 && Math.abs(f.fx - p.fx) + Math.abs(f.fy - p.fy) < .8) return this.clash(f);
     }
   },
   async clash(f) {

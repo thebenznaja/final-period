@@ -7,7 +7,7 @@ FP.BattleView = class {
     this.msg = h('div', { class: 'bmsg', role: 'status' }); this.panel = h('div', { class: 'panel' });
     this.stage = h('div', { class: 'stage' }, h('div', { class: 'bgart' }, FP.Art.el(this.bg, 'ฉาก: ' + (FP.ART[this.bg]?.name || ''))), this.foes, this.team, this.msg);
     this.el = h('div', { class: 'battle' }, this.stage, this.panel);
-    for (const u of b.allies) for (const p in FP.POSE[u.id]) (this.pre ||= []).push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); for (const u of b.allies) this.pre.push(Object.assign(new Image(), { src: `assets/hurt_${u.id}.webp` })); for (const id of Object.keys(FP.RIVAL || {})) if (b.foes.some(f => f.id === id) || (id === 'pim' && b.foes[0].m.gimmick === 'smile')) for (const k of ['cast', 'hurt']) this.pre.push(Object.assign(new Image(), { src: `assets/${k}_${id}.webp` })); // เตรียมภาพทุกท่าไว้ก่อน
+    for (const u of b.allies) for (const p in FP.POSE[u.id]) (this.pre ||= []).push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); for (const u of b.allies) this.pre.push(Object.assign(new Image(), { src: `assets/hurt_${u.id}.webp` })); for (const id of Object.keys(FP.RIVAL || {})) if (b.foes.some(f => f.id === id) || (id === 'pim' && b.foes[0].m.gimmick === 'smile') || (id === 'bua' && (b.guest || b.buaBack))) for (const k of ['cast', 'hurt']) this.pre.push(Object.assign(new Image(), { src: `assets/${k}_${id}.webp` })); // เตรียมภาพทุกท่าไว้ก่อน
     for (const u of b.foes) this.foes.append(this.unit(u));
     for (const u of b.allies) this.team.append(this.unit(u));
     FP.UI.push(this.el, { key: e => this.key(e) });
@@ -16,7 +16,7 @@ FP.BattleView = class {
     const h = FP.h, foe = u.side === 'foe';
     const o = { u, hp: h('i'), mp: h('i'), num: h('span', { class: 'num' }), fx: h('div', { class: 'ufx' }), pop: h('div', { class: 'pops' }) };
     o.el = h('button', { class: 'unit' + (foe && u.m.boss ? ' boss' : ''), tabindex: -1, onclick: () => this.pick?.(u) },
-      h('div', { class: 'body' }, foe ? FP.Art.el('foe_' + u.id, u.name) : o.img = FP.Art.pose(h('img', { class: 'art pose', draggable: 'false', alt: u.name }), u.id, 'idle'), o.pop),
+      h('div', { class: 'body' }, foe ? [FP.Art.el('foe_' + u.id, u.name), u.guise ? o.mask = FP.Art.pose(h('img', { class: 'art pose guise', draggable: 'false', alt: '' }), u.guise.id, 'idle') : null] : o.img = FP.Art.pose(h('img', { class: 'art pose', draggable: 'false', alt: u.name }), u.id, 'idle'), o.pop),
       h('div', { class: 'info' }, h('div', { class: 'nm' }, h('b', {}, foe ? h('span', { class: 'lv' + (u.L > FP.S.party[0].lv + 1 ? ' hi' : '') }, 'Lv ' + u.L) : null, u.name), o.num),
         h('div', { class: 'brow' }, h('i', { class: 'ic ic-hp' }), h('div', { class: 'bar hp' }, o.hp)), foe ? null : h('div', { class: 'brow' }, h('i', { class: 'ic ic-mp' }), h('div', { class: 'bar mp' }, o.mp)),
         foe ? h('small', {}, `ถาม ${FP.EDU[this.b.edu].ask[u.m.boss ? 2 : u.m.lv]} · ` + (u.m.sub.length > 3 ? 'ทุกวิชา' : u.m.sub.map(s => FP.SUBJECTS[s].name).join(', '))) : null, o.fx));
@@ -29,6 +29,7 @@ FP.BattleView = class {
     o.fx.replaceChildren(...Object.keys(u.fx).map(k => FP.h('span', { class: FP.BAD.includes(k) || k === 'stun' ? 'bad' : '' }, FP.STATUS[k])), ...(u.shield ? [FP.h('span', {}, 'โล่ ' + u.shield)] : []), ...this.b.tags(u).map(t => FP.h('span', { class: 'tag2' }, t)));
     o.el.classList.toggle('ko', u.hp <= 0); o.el.classList.toggle('absent', !!u.fx.absent);
     if (o.img && !o.busy) this.pose(u);
+    if (o.mask) { o.el.classList.toggle('guised', !!u.guise); if (!u.guise) { o.mask.remove(); o.mask = null; } }
   }
   /* ท่าพักตามสภาพจริง: หมดสติ บาดเจ็บ หลับ ตั้งรับ   ส่ง p มาเพื่อเล่นท่าชั่วคราว แล้วเรียกเปล่า ๆ เพื่อกลับ */
   /* ภาพตัดเข้าหน้าตอนเจ็บ: โดนหนัก ใกล้หมดเลือด หรือล้ม (ไม่เกินครั้งเดียวต่อหนึ่งท่า)  ทีมห้องคิงก็มี */
@@ -105,7 +106,7 @@ FP.BattleView = class {
         this.foot = h('div', { class: 'foot' }, h('div', { class: 'assists' }, as), h('div', { class: 'tools' }, tools));
         this.panel.replaceChildren(this.head(q),
           h('div', { class: 'tline' }, h('span', {}, h('i', { class: 'ic ic-time' }), K.test ? 'แตะตัวเลือกที่อยากทดลอง ยังไม่นับเป็นคำตอบ' : time === Infinity ? 'ไม่จับเวลา' : steal ? 'ถึงตาเราชิงตอบ!' : b.asker.name + ' กำลังคิด...'), time === Infinity || K.test ? null : bar),
-          h('p', { class: 'qtext' }, q.text), h('div', { class: 'opts' }, this.opts), this.foot,
+          this.qt = h('p', { class: 'qtext' }, q.blank && t < 5 ? [q.text.slice(0, q.blank[0]), h('i', { class: 'gap', 'aria-label': 'คำที่หาย' }, '▁▁▁▁'), q.text.slice(q.blank[0] + q.blank[1])] : q.text), h('div', { class: 'opts' }, this.opts), this.foot,
           T.sealed ? h('p', { class: 'hint' }, 'ห้ามลอก: ถามเพื่อนและใช้ยางลบไม่ได้ แต่สกิลช่วยตอบยังใช้ได้') : '');
       };
       draw(); document.activeElement?.blur?.(); // ไม่โฟกัสคำตอบไว้ก่อน กันกดรัวแล้วตอบโดยไม่ตั้งใจ
@@ -113,6 +114,7 @@ FP.BattleView = class {
         if (fin) return;
         if (prev && FP.UI.top?.el === this.el) t += Math.min(.1, (now - prev) / 1000); prev = now;
         if (q.veil != null && t >= 4) { const o = this.opts[q.veil].querySelector('span'); if (o.textContent !== q.choices[q.veil]) o.textContent = q.choices[q.veil]; }
+        if (q.blank && t >= 5) { q.blank = null; this.qt.textContent = q.text; }
         if (time !== Infinity) { fill.style.width = Math.min(100, t / time * 100) + '%'; bar.classList.toggle('late', t / time > .75); if (t >= time) return end({ type: 'timeout' }); }
         raf = requestAnimationFrame(loop);
       };
@@ -174,7 +176,7 @@ FP.BattleView = class {
         show(`เลือด ${u.hp}/${u.mhp} · สมาธิ ${u.mp}/${u.mmp}`, [
           btn('โจมตี', 'ไม่เสียสมาธิ', () => pickFor('foe', target => ({ type: 'attack', target }), root), false, L !== 'skill'),
           btn('สกิล', 'ใช้สมาธิ', skills, false, L === 'skill'),
-          b.allies.length > 1 ? btn(ts ? ts.name : 'แท็กทีม', !ts ? 'ต้องมีเพื่อนที่ยังสู้ไหว' : b.tp >= 100 ? `${ts.members.length} คนโจมตีศัตรูทุกตัวพร้อมกัน` : `พลังทีม ${b.tp}% ตอบถูกเพื่อเพิ่ม`, () => FP.Set.fx === 'off' && !b.teamSkill(u, 'sum') ? end({ type: 'team' }) : styles(ts), !ts || b.tp < 100, false, 'team', b.tp) : null,
+          b.allies.length > 1 ? btn(ts ? ts.name : 'แท็กทีม', !ts ? b.forgot.length ? 'เพื่อนยังจำกันไม่ได้' : 'ต้องมีเพื่อนที่ยังสู้ไหว' : b.tp >= 100 ? `${ts.members.length} คนโจมตีศัตรูทุกตัวพร้อมกัน` : `พลังทีม ${b.tp}% ตอบถูกเพื่อเพิ่ม`, () => FP.Set.fx === 'off' && !b.teamSkill(u, 'sum') ? end({ type: 'team' }) : styles(ts), !ts || b.tp < 100, false, 'team', b.tp) : null,
           btn('ไอเทม', 'ใช้ของในกระเป๋า', items, !Object.keys(FP.ITEMS).some(k => FP.ITEMS[k].t !== 'quiz' && b.bag[k] > 0)),
           btn('ตั้งรับ', 'เจ็บครึ่งเดียวถึงตาหน้า สมาธิ +5', () => end({ type: 'guard' })),
           b.boss || b.noFlee ? null : btn('หนี', 'ออกจากการต่อสู้', () => end({ type: 'flee' })),
@@ -184,7 +186,7 @@ FP.BattleView = class {
         const L = FP.TEAM.styles(ts.members.length), sm = b.teamSkill(u, 'sum'); L.push(['sum', 'ตำนานรวมพลัง', sm ? `อัญเชิญ ${sm.sums.flat().map(id => FP.SKFX[id].summon.name).join(', ')} พร้อมกัน ได้ผลพิเศษของทุกท่า` : 'ต้องมีคนอัปท่าอัญเชิญ (Lv 5) อย่างน้อย 1 คน', !sm]);
         show('เลือกท่ารวมพลัง', L.map(([old, name, sub, no]) => btn(name, sub, () => { FP.S.teamOld = old; end({ type: 'team', old }); }, !!no, (FP.S.teamOld || false) === old, 'style' + (old === 'sum' ? ' wide' : ''))), root);
       };
-      const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(s.name + (s.rank > 1 ? ` ขั้น ${s.rank}` : ''), `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || (s.t === 'dead' && !anyDead), i === 1)), root);
+      const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(s.name + (s.rank > 1 ? ` ขั้น ${s.rank}` : ''), `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || s.id === u.lock || (s.t === 'dead' && !anyDead), i === 1)), root);
       const items = () => show('เลือกไอเทม', Object.entries(FP.ITEMS).filter(([k, it]) => it.t !== 'quiz' && b.bag[k] > 0).map(([k, it]) => btn(`${it.name} ×${b.bag[k]}`, it.desc, () => pickFor(it.t, target => ({ type: 'item', item: k, target }), items), it.t === 'dead' && !anyDead)), root);
       root();
     });
@@ -224,11 +226,16 @@ FP.BattleView = class {
     if (e.t === 'skip') { this.say(`${e.u.name} หลับอยู่`); await FP.wait(700); this.say(''); }
     if (e.t === 'ko') { await FP.wait(320); this.pose(e.u); }
     if (e.t === 'help') { this.cutin(e.who, 'cast', e.text, '', 1500); await FP.wait(1350); }
-    if (e.t === 'note') { this.say(e.text); await FP.wait(1100); this.say(''); }
+    if (e.t === 'note') { if (e.u) this.sync(e.u); this.say(e.text); await FP.wait(1100); this.say(''); }
     if (e.t === 'flee') { this.say('หนีออกมาได้'); await FP.wait(600); }
   }
   async special(b, title, text) { FP.sfx('crash'); await FP.UI.ask(title, text, ['รับทราบ']); }
   async phase(b, p) {
+    if (b.bossUnit?.m.gimmick === 'names') {
+      const hero = FP.CAST.hero.name; FP.sfx('crash'); this.syncAll();
+      if (p === 2) return void await FP.UI.ask('คำเริ่มหายไป', 'บัตรคำปลิวออกจากลิ้นชัก บางคำในโจทย์จะว่างอยู่ช่วงแรก อ่านจากคำรอบข้าง หรือใช้สกิลตัดตัวเลือกเพื่อเปิดคำทันที', ['สู้ต่อ']);
+      return await FP.UI.ask('บรรทัดที่ว่างอยู่', `ใบรายชื่อตกลงตรงหน้า บรรทัดสุดท้ายยังว่าง ถ้าเขียนชื่อ "${hero}" ลงไป เพื่อนทุกคนจะจำได้ แต่มอนสเตอร์ตัวใหญ่จะมองเห็น${hero}ตลอดไป แกล้งหลับหลอกพวกมันไม่ได้อีก`, [`เขียนชื่อ ${hero}`, 'มือยังสั่น ขอเวลา'], 1) === 0;
+    }
     FP.sfx('crash'); this.syncAll();
     if (b.bossUnit?.m.gimmick === 'smile') return void await FP.UI.ask(p === 2 ? 'หน้ากากเริ่มร้าว' : 'หน้ากากแตก', p === 2 ? 'รอยยิ้มแยกออกเป็นสองซีก โคมไฟหรี่ลงครึ่งหนึ่ง พิธีกรหันไปเรียกเพื่อนของเราทีละคน ใครที่เราคุยจนเข้าใจกันจะไม่ลังเล' : 'หลังหน้ากากไม่มีหน้า มีแค่เสียงเด็กคนหนึ่งพูดซ้ำว่าอย่าเพิ่งกลับ มันรับความเสียหายเต็มแรงแล้ว และพิมพ์ดาวก้าวขึ้นมายืนข้างเรา', ['สู้ต่อ']);
     await FP.UI.ask(p === 2 ? 'ห้ามลอก!' : 'สิบนาทีสุดท้าย', p === 2 ? 'ผู้คุมสอบเดินลงจากเวที เวลาตอบสั้นลง และถามเพื่อนหรือใช้ยางลบไม่ได้ แต่สกิลช่วยตอบของแต่ละคนยังใช้ได้' : 'หน้าปัดนาฬิกาเริ่มร้าว ถามเพื่อนและใช้ยางลบได้อีกครั้ง แต่มันจะเก็บข้อสอบเป็นระยะ', ['สู้ต่อ']);

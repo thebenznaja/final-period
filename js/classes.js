@@ -197,7 +197,7 @@ FP.Char = {
   share: (c, lead) => lead - c.lv >= 3 ? 2.5 : lead > c.lv ? 1.6 : 1,
   gain(c, exp) { // คืนจำนวนเลเวลที่ขึ้น
     let up = 0; c.exp += Math.round(exp);
-    while (c.exp >= FP.Char.need(c.lv) && c.lv < 10) {
+    while (c.exp >= FP.Char.need(c.lv) && c.lv < 15) {
       const a = FP.Char.stats(c); c.exp -= FP.Char.need(c.lv); c.lv++; up++;
       const b = FP.Char.stats(c);
       if (c.hp > 0) c.hp += b.hp - a.hp;

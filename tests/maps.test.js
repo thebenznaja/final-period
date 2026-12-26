@@ -1,5 +1,5 @@
 /* ตรวจแผนที่: ประตูจับคู่กัน เดินถึงทุกจุด และฉากที่อ้างถึงมีจริง */
-const FP = require('./load')('maps', 'act2data', 'story', 'act2', 'booth');
+const FP = require('./load')('maps', 'act2data', 'act3data', 'story', 'act2', 'act3', 'booth');
 let bad = 0; const fail = m => { bad++; console.log('FAIL', m); };
 for (const id in FP.MAPS) {
   const m = FP.MAPS[id], w = m.rows[0].length;
@@ -20,7 +20,7 @@ for (const id in FP.MAPS) {
   for (const c in m.ents) if (!seen.has(find(c).join()) && m.ents[c].reach !== 2) fail(`${id}.${c} เดินไปไม่ถึง`);
 }
 /* เหตุการณ์หลักต้องเดินอ้อมไม่ได้ */
-for (const [id, from, to] of [['room45', 'p', 'a'], ['hall3', 'a', 'b'], ['room43', 'a', 'h'], ['lab', 'a', 'h'], ['staff', 'a', 'k'], ['hallBig', 'a', 'k']]) {
+for (const [id, from, to] of [['room45', 'p', 'a'], ['hall3', 'a', 'b'], ['room43', 'a', 'h'], ['lab', 'a', 'h'], ['staff', 'a', 'k'], ['hallBig', 'a', 'k'], ['lcard', 'a', 'k']]) {
   const R = FP.MAPS[id].rows, find = c => { for (let y = 0; y < R.length; y++) { const x = R[y].indexOf(c); if (x >= 0) return [x, y]; } };
   const st = [find(from)], seen = new Set([st[0].join()]), goal = find(to).join(); let hit = false;
   while (st.length) { const [x, y] = st.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [x + a, y + b].join(), ch = R[y + b]?.[x + a]; if (k === goal) hit = true; if (ch && !seen.has(k) && ch !== '1' && !'#WDTKLQGP'.includes(ch)) { seen.add(k); st.push([x + a, y + b]); } } }

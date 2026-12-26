@@ -1,21 +1,23 @@
 /* ภาพแผนที่: อบฉากนิ่งของแต่ละห้อง (พื้น ผนัง ประตู แสง เงา) เป็นภาพเดียว แล้วให้ world.js วาดของตั้งพื้นกับตัวละครทับตามลำดับหน้าหลัง
    หน่วยทุกค่าเป็น "ช่อง" · ไม่ใช้ ctx.filter เพราะ Safari ไม่รองรับ จึงเบลอด้วยการวาดเล็กแล้วขยาย */
+const R0 = (c, x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
 FP.MapArt = {
   UP: 1.55, // ผนังด้านหลังสูงเลยแถวบนสุดขึ้นไปเท่านี้
   LOOK: {
     room: { w: ['#8a6078', '#d99a80', '#c98672'], p: ['#9a5f58', '#6b3b4c'], g: ['rgba(255,190,120,.26)', 'rgba(90,40,120,.36)'], sun: 1 },
     hall: { w: ['#77648c', '#d3a59c', '#bd8d92'], p: ['#7f6488', '#54406a'], g: ['rgba(255,186,130,.24)', 'rgba(70,44,130,.36)'], sun: 1 },
     fest: { w: ['#140c34', '#3a2468', '#6b3a78'], p: ['#5c3158', '#2c1a40'], g: ['rgba(120,70,150,.3)', 'rgba(30,14,80,.62)'], sun: 0 },
+    page: { w: ['#e9cf9f', '#f6e6c4', '#d9b98a'], p: ['#b98c62', '#8a5f4a'], g: ['rgba(255,240,200,.12)', 'rgba(120,70,90,.42)'], sun: 0 },
     big: { w: ['#4a2440', '#7c3b4c', '#6b3044'], p: ['#6d3340', '#43203a'], g: ['rgba(255,170,110,.14)', 'rgba(50,18,90,.5)'], sun: 0 },
   },
-  TINT: { lab: ['#5f7f8c', '#a9cfc4', '#8fb8b0', '#5f8f90', '#38606e'], nurse: ['#6d8a9c', '#cfe3d8', '#b4d2c8', '#79aaa4', '#467a80'], library: ['#6d4a58', '#b98464', '#a06f54', '#7c4a3c', '#50302f'], staff: ['#7c6a80', '#e0bc94', '#cda37e', '#92684c', '#5f4038'], coop: ['#7a6a88', '#f0c48c', '#dba870', '#4f8f88', '#2f6670'], store3: ['#5f5470', '#a58a8c', '#907679', '#6c5564', '#453650'] },
+  TINT: { lab: ['#5f7f8c', '#a9cfc4', '#8fb8b0', '#5f8f90', '#38606e'], nurse: ['#6d8a9c', '#cfe3d8', '#b4d2c8', '#79aaa4', '#467a80'], library: ['#6d4a58', '#b98464', '#a06f54', '#7c4a3c', '#50302f'], lhall: ['#2f4a58', '#5f8a86', '#4a706e', '#5a4058', '#38283f'], lstack: ['#2b3f52', '#557c7e', '#436466', '#54394e', '#33243a'], lcard: ['#33304f', '#6d5b74', '#574660', '#6a4238', '#3f2630'], staff: ['#7c6a80', '#e0bc94', '#cda37e', '#92684c', '#5f4038'], coop: ['#7a6a88', '#f0c48c', '#dba870', '#4f8f88', '#2f6670'], store3: ['#5f5470', '#a58a8c', '#907679', '#6c5564', '#453650'] },
   cv(w, h, s) { const v = document.createElement('canvas'); v.width = Math.max(1, Math.round(w * s)); v.height = Math.max(1, Math.round(h * s)); const c = v.getContext('2d'); c.scale(s, s); return [v, c]; },
   text(c, s, x, y, h, col, al = 'center') { c.save(); c.translate(x, y); c.scale(h / 100, h / 100); c.font = '700 100px Kanit,Sarabun,"Noto Sans Thai",sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); },
 
   /* ---------- ของที่วาดเอง เส้นขอบเข้ม แสงเข้าซ้ายบน ให้เข้าชุดกับภาพเดิม ---------- */
   sprite(kind) {
     const M = this.made ||= {}; if (M[kind]) return M[kind];
-    const k = kind, w = { box: 1.1, keybox: 1.1, closet: 1.05, cage: 1.35 }[k], h = { box: 1.15, keybox: 1.6, closet: 1.6, cage: 1.6 }[k], [v, c] = this.cv(w, h, 150), O = '#43203a';
+    const k = kind, w = { box: 1.1, keybox: 1.1, closet: 1.05, cage: 1.35, books: 1.05, ribbon: .8, eraser: .7 }[k], h = { box: 1.15, keybox: 1.6, closet: 1.6, cage: 1.6, books: 1.3, ribbon: .7, eraser: .5 }[k], [v, c] = this.cv(w, h, 150), O = '#43203a';
     const g = (a, b, y0, y1) => { const q = c.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
     const R = (x, y, W, H, f, r = .03, l = .028) => { c.beginPath(); c.roundRect(x, y, W, H, r); c.fillStyle = f; c.fill(); if (l) { c.lineWidth = l; c.strokeStyle = O; c.stroke(); } };
     if (k === 'box') for (const [x, y, W, H] of [[.04, .62, .56, .5], [.52, .66, .54, .46], [.24, .2, .56, .46]]) { R(x, y, W, H, g('#e6ab6e', '#a8683f', y, y + H), .02); c.fillStyle = 'rgba(255,236,200,.65)'; c.fillRect(x + W * .42, y + .015, W * .16, H - .03); R(x, y, W, .1, 'rgba(255,220,160,.5)', .02, .018); }
@@ -23,6 +25,9 @@ FP.MapArt = {
       R(.08, .12, .94, 1.42, g('#b9744a', '#6e3a38', .1, 1.5), .05); R(.03, .05, 1.04, .15, g('#f0b067', '#b9744a', .05, .2), .04); R(.17, .28, .76, .66, '#3f2236', .03, .022); R(.17, 1.04, .76, .4, '#93553c', .03, .022); R(.48, 1.2, .14, .06, '#ffd27a', .02, .016);
       for (let i = 0; i < 8; i++) { const x = .29 + (i % 4) * .175, y = .38 + (i >> 2) * .3, q = ['#ffd27a', '#7fd6d0', '#ff9f9f', '#ffd27a'][(i * 3) % 4]; c.strokeStyle = q; c.lineWidth = .03; c.beginPath(); c.arc(x, y, .045, 0, 7); c.moveTo(x, y + .045); c.lineTo(x, y + .19); c.moveTo(x, y + .17); c.lineTo(x + .05, y + .17); c.stroke(); } c.fillStyle = 'rgba(200,235,255,.16)'; c.beginPath(); c.moveTo(.2, .9); c.lineTo(.55, .3); c.lineTo(.75, .3); c.lineTo(.4, .9); c.fill();
     }
+    if (k === 'books') ['#b8434f', '#2f7a78', '#e0a63c', '#6a4a8c', '#3f69a8'].forEach((q, i) => { const y = 1.02 - i * .21, x = .06 + (i % 2) * .08; R(x, y, .84, .2, q, .03); R(x + .76, y + .035, .12, .13, '#fff3d8', .01, .014); R(x + .1, y + .07, .22, .05, 'rgba(255,240,200,.6)', .01, 0); });
+    if (k === 'ribbon') { c.fillStyle = '#ff8a3c'; c.strokeStyle = O; c.lineWidth = .028; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(.4, .3); c.bezierCurveTo(.4 + d * .15, .02, .4 + d * .42, .08, .4 + d * .32, .34); c.quadraticCurveTo(.4 + d * .2, .42, .4, .32); c.fill(); c.stroke(); c.beginPath(); c.moveTo(.4, .33); c.lineTo(.4 + d * .24, .64); c.lineTo(.4 + d * .1, .62); c.closePath(); c.fill(); c.stroke(); } R(.33, .24, .14, .14, '#ffb067', .04); }
+    if (k === 'eraser') { R(.08, .14, .52, .28, g('#fff', '#d8d2e4', .14, .42), .06); R(.28, .14, .32, .28, '#4d7fc4', .03); R(.36, .14, .06, .28, '#fff', 0, 0); }
     if (k === 'closet') { R(.06, .1, .93, 1.44, g('#d29a62', '#8a4f38', .1, 1.5), .04); R(.02, .04, 1.01, .13, g('#f6c078', '#b9744a', .04, .17), .03); for (const x of [.13, .55]) { R(x, .25, .37, 1.2, g('#c0814f', '#7c4434', .25, 1.45), .02, .02); for (let i = 0; i < 5; i++) R(x + .06, .34 + i * .09, .25, .035, 'rgba(60,24,40,.55)', .01, 0); } for (const x of [.45, .57]) R(x, .86, .035, .14, '#ffd27a', .015, .012); }
     if (k === 'cage') { R(.08, 1.36, 1.19, .18, g('#8b93b4', '#4a4a72', 1.36, 1.54), .04); R(.12, .2, 1.11, 1.18, 'rgba(60,40,90,.42)', .06); c.save(); c.beginPath(); c.rect(.13, .21, 1.09, 1.16); c.clip(); c.strokeStyle = '#c9d0e8'; c.lineWidth = .02; for (let i = -9; i < 12; i++) { c.beginPath(); c.moveTo(i * .15, .2); c.lineTo(i * .15 + 1.2, 1.4); c.moveTo(i * .15 + 1.2, .2); c.lineTo(i * .15, 1.4); c.stroke(); } c.restore(); for (const x of [.1, .63, 1.17]) R(x, .16, .08, 1.24, g('#dfe4f5', '#7a80a6', .1, 1.4), .02, .02); R(.06, .1, 1.23, .12, g('#e8ecfa', '#8a90b4', .1, .22), .04); R(.76, .74, .2, .2, '#ffca6a', .03, .022); R(.84, .8, .04, .08, O, .01, 0); }
     return M[kind] = v;
@@ -36,7 +41,7 @@ FP.MapArt = {
         const ch = r[x]; let n = 1; if ('KLT'.includes(ch)) while (r[x + n] === ch) n++;
         if (ch === 'D') add(A('tile_desk'), x + .5, y + 1, 1, 1.45);
         if (ch === 'Q') add(A('tile_student'), x + .5, y + 1, .93, 1.55, { flip: (x + y) % 2 });
-        if (ch === 'P') add(A('prop_plant'), x + .5, y + .96, .86, 1.76, { pre: 1.6 });
+        if (ch === 'P' && m.theme === 'page') add(this.sprite('books'), x + .5, y + .98, 1.05, 1.3, { own: 1 }); else if (ch === 'P') add(A('prop_plant'), x + .5, y + .96, .86, 1.76, { pre: 1.6 });
         if (ch === 'K') {
           if (id === 'coop') { const L0 = x < 5; add(A(L0 ? 'prop_snack' : 'prop_rack'), x + n / 2, y + 1, n, L0 ? n * .476 : n * .66, pre); }
           else { const k = Math.max(1, Math.round(n / 1.5)), w = n / k; for (let i = 0; i < k; i++) add(A('tile_shelf'), x + w * (i + .5), y + 1, w, y === 1 ? 1.85 : 1.54); }
@@ -56,7 +61,7 @@ FP.MapArt = {
   },
 
   /* ปรับแสงสีของแต่ละชิ้นให้ตรงกับห้อง: แดดอุ่นเข้าซ้ายบน เงาม่วงขวาล่าง ยิ่งอยู่ลึกด้านล่างยิ่งมืดตามพื้น */
-  AMB: { night: ['#ffd9a8', '#9a78b8', '#5f4a92'], room: ['#ffe6cc', '#c79ab4', '#a87aa8'], hall: ['#f6dcd8', '#b69ac6', '#927cb4'], big: ['#ffd9b8', '#b07a90', '#7c5080'] },
+  AMB: { page: ['#fff0d0', '#d8b89a', '#a5829a'], night: ['#ffd9a8', '#9a78b8', '#5f4a92'], room: ['#ffe6cc', '#c79ab4', '#a87aa8'], hall: ['#f6dcd8', '#b69ac6', '#927cb4'], big: ['#ffd9b8', '#b07a90', '#7c5080'] },
   grade(i, theme, depth, own, pre) {
     const G = this.graded ||= new Map(), band = Math.round(FP.clamp(depth, 0, 1) * 4), key = theme + band; let M = G.get(i); if (!M) G.set(i, M = {}); if (M[key]) return M[key];
     const w = i.naturalWidth || i.width, h = i.naturalHeight || i.height, [v, c] = this.cv(w, h, 1), A = this.AMB[theme], d = band / 4, on = (op, f, a = 1) => { c.globalCompositeOperation = op; c.globalAlpha = a; c.fillStyle = f; c.fillRect(0, 0, w, h); };
@@ -83,14 +88,15 @@ FP.MapArt = {
 
     /* พื้น */
     const fl = A({ room: 'tile_floor_room', hall: 'tile_floor_hall', fest: 'tile_floor_hall', big: 'tile_floor_big' }[m.theme]);
-    if (fl) for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) c.drawImage(fl, x, y, 3.01, 3.01); else R(0, 0, W, H, '#a3868f');
+    if (fl) for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) c.drawImage(fl, x, y, 3.01, 3.01); else if (m.theme === 'page') { R(0, 0, W, H, '#f3e0b8'); for (let y = 1.6; y < H; y += .5) R(.2, y, W - .4, .02, 'rgba(110,130,170,.35)'); R(2.2, 1, .03, H, 'rgba(210,80,90,.4)'); for (let i = 0; i < W * 2; i++) { const a = Math.abs(Math.sin(i * 91.7)) * W, b = 1 + Math.abs(Math.cos(i * 53.3)) * H; c.fillStyle = 'rgba(70,50,90,.16)'; c.beginPath(); c.ellipse(a, b, .05 + i % 4 * .04, .03 + i % 3 * .03, i, 0, 7); c.fill(); } }
+    else R(0, 0, W, H, '#a3868f');
     R(0, 1, W, H, lin(0, 1, 0, H, ...LK.g)); R(0, 1, W, 1.1, lin(0, 1, 0, 2.1, 'rgba(40,12,60,.5)', 'rgba(40,12,60,0)'));
 
     /* จัดที่บนผนัง: กระดาน ประตู แล้วหน้าต่างกับบอร์ดลงช่องที่เหลือ */
     const used = new Array(W).fill(false); used[0] = used[W - 1] = true; doors.forEach(d => { for (let k = -1; k < 2; k++) used[d.x + k] = true; });
     let b0 = -1, b1 = -1; [...m.rows[1]].forEach((ch, x) => { if (ch === 'B') { if (b0 < 0) b0 = x; b1 = x + 1; } if ('BKL'.includes(ch) || (m.ents[ch]?.type === 'shelf')) used[x] = true; });
     if (b0 > 0) for (let x = b0 - 1; x <= b1; x++) used[x] = true;
-    const wins = [], notes = []; if (!['big', 'fest'].includes(m.theme)) for (let x = 0; x < W;) { if (used[x]) { x++; continue; } let n = 0; while (x + n < W && !used[x + n]) n++; if (n >= 2) { const k = Math.max(1, Math.floor(n / (m.theme === 'hall' ? 2.9 : 2.6))); for (let i = 0; i < k; i++) (m.theme === 'hall' && i % 3 === 1 ? notes : wins).push(x + n * (i + .5) / k); } x += n; }
+    const wins = [], notes = []; if (!['big', 'fest', 'page'].includes(m.theme)) for (let x = 0; x < W;) { if (used[x]) { x++; continue; } let n = 0; while (x + n < W && !used[x + n]) n++; if (n >= 2) { const k = Math.max(1, Math.floor(n / (m.theme === 'hall' ? 2.9 : 2.6))); for (let i = 0; i < k; i++) (m.theme === 'hall' && i % 3 === 1 ? notes : wins).push(x + n * (i + .5) / k); } x += n; }
 
     /* แดดลงพื้น + เงาทอดของทุกชิ้น วาดเล็กแล้วขยาย ขอบจะนุ่มเอง */
     if (LK.sun && !m.night) {
@@ -105,7 +111,7 @@ FP.MapArt = {
 
     /* ผนังหลัง */
     R(0, -U, W, U + 1, lin(0, -U, 0, .5, ...wc)); R(0, .42, W, .58, lin(0, .42, 0, 1, ...pc)); for (let x = .5; x < W; x += .5) R(x, .46, .03, .5, 'rgba(50,16,50,.3)'); R(0, .37, W, .07, lin(0, .37, 0, .44, '#ffdcae', '#c98f66')); R(0, .92, W, .08, '#4a2540'); R(0, -U, W, .3, lin(0, -U, 0, -U + .3, 'rgba(30,10,50,.6)', 'rgba(30,10,50,0)'));
-    if (m.theme === 'fest') this.nightSky(c, W, U, doors);
+    if (m.theme === 'fest') this.nightSky(c, W, U, doors); if (m.theme === 'page') this.inkHills(c, W, U);
     const O = '#5b3340';
     const win = x => { const w = 1.72, h = 1.42, X = x - w / 2, Y = -1.18, i = A('tile_window'); R(X - .09, Y - .09, w + .18, h + .18, O); R(X - .06, Y - .06, w + .12, h + .12, '#9a6048'); if (i) for (let k = 0; k < 2; k++) c.drawImage(i, X + k * w / 2, Y, w / 2, h); else R(X, Y, w, h, '#ffb27a'); R(X - .14, Y + h + .06, w + .28, .09, '#f0c08c'); R(X - .14, Y + h + .13, w + .28, .035, O); const g = c.createRadialGradient(x, Y + .7, 0, x, Y + .7, 1.7); g.addColorStop(0, 'rgba(255,190,120,.4)'); g.addColorStop(1, 'rgba(255,160,90,0)'); c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(x - 1.7, -U, 3.4, U + .95); c.restore(); };
     wins.forEach(win);
@@ -160,6 +166,11 @@ FP.MapArt = {
     c.fillStyle = '#fff'; for (let i = 0; i < W * 5; i++) { c.globalAlpha = .25 + rnd(i, 1) * .7; c.beginPath(); c.arc(rnd(i, 2) * W, -U + rnd(i, 3) * 1.1, .012 + rnd(i, 4) * .018, 0, 7); c.fill(); } c.globalAlpha = 1;
     for (let x = 0; x < W; x += 2.6) { const h = .75 + rnd(x, 5) * .55, w = 2.3; c.fillStyle = '#22143f'; c.fillRect(x, .3 - h, w, h + .1); for (let a = 0; a < 5; a++) for (let b = 0; b * .3 < h - .25; b++) { c.fillStyle = rnd(x + a, b) > .45 ? '#ffcf7a' : '#3b2560'; c.fillRect(x + .18 + a * .42, .42 - h + b * .3, .24, .16); } }
     for (let x = 0; x < W; x += .5) { c.fillStyle = Math.round(x * 2) % 2 ? '#fbe6c8' : '#c9434f'; c.beginPath(); c.moveTo(x, .12); c.lineTo(x + .5, .12); c.lineTo(x + .5, .62); c.arc(x + .25, .62, .25, 0, Math.PI); c.fill(); } c.fillStyle = '#7a2a3c'; c.fillRect(0, .06, W, .08); c.fillStyle = 'rgba(30,10,50,.35)'; c.fillRect(0, .88, W, .14);
+  },
+  /* ภูเขาหมึกบนหน้ากระดาษ เป็นขอบฟ้าของโลกในหนังสือ */
+  inkHills(c, W, U) {
+    R0(c, 0, -U, W, U + 1, '#f7e9c9'); const hill = (y, amp, col, k) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 1); for (let x = 0; x <= W; x += .25) c.lineTo(x, y - Math.abs(Math.sin(x * k + y * 9)) * amp - Math.sin(x * k * 2.7) * amp * .22); c.lineTo(W, 1); c.fill(); };
+    c.fillStyle = '#e0634d'; c.globalAlpha = .75; c.beginPath(); c.arc(W * .72, -.85, .42, 0, 7); c.fill(); c.globalAlpha = 1; hill(.1, .95, 'rgba(90,110,130,.35)', .5); hill(.45, .75, 'rgba(60,80,105,.5)', .8); hill(.8, .4, 'rgba(45,55,85,.65)', 1.3); R0(c, 0, .8, W, .2, '#8a5f4a'); R0(c, 0, .78, W, .05, '#ffe9bd');
   },
   /* สายโคมกระดาษกับแสงที่ตกบนพื้น */
   lamps(c, W, H, U, strings) {
