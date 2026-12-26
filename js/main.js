@@ -17,7 +17,7 @@ FP.fade = async fn => { const f = FP.$('fade'); f.classList.add('on'); await FP.
 
 FP.HUD = function () {
   const S = FP.S; if (!S || !FP.World.map) return;
-  FP.$('where').textContent = FP.World.map.name + (/ชั้น|หนังสือ/.test(FP.World.map.name) ? '' : ` · ชั้น ${FP.World.map.floor}`);
+  FP.$('where').textContent = FP.World.map.name + (/ชั้น|หนังสือ|ดาดฟ้า/.test(FP.World.map.name) ? '' : ` · ชั้น ${FP.World.map.floor}`);
   FP.$('goal').textContent = 'เป้าหมาย: ' + (g => typeof g === 'function' ? g() : g)(FP.GOALS.find(([f]) => !f || S.flags[f])[1]);
   const mb = FP.$('menuB'), pts = FP.Grow.any(); mb.classList.toggle('haspts', pts); mb.setAttribute('aria-label', pts ? 'เมนู มีแต้มอัปเกรดเหลือ' : 'เมนู');
   const n = FP.World.near, sl = FP.World.pl?.sleep, a = FP.$('act');
@@ -56,7 +56,7 @@ FP.result = async function (b, r) {
   const go = await FP.UI.ask('ชนะแล้ว!', [
     h('div', { class: 'grade' }, h('b', {}, w.grade), h('span', {}, `ตอบถูก ${w.ok} จาก ${w.n} ข้อ`)),
     `EXP +${w.exp}` + (w.grade < 'C' ? ' (รวมโบนัสเกรด)' : '') + ` · เงิน +${w.coin} บาท`,
-    w.drops.length ? 'ได้ของ: ' + w.drops.map(d => FP.ITEMS[d].name).join(', ') : null, ...ups.map(u => h('p', { class: 'good' }, u)), ups.length ? `ได้แต้มสเตตัส ${FP.GROW.pt} และแต้มสกิล ${FP.GROW.sp} ต่อเลเวล` : null,
+    w.drops.length ? 'ได้ของ: ' + w.drops.map(d => FP.ITEMS[d].name).join(', ') : null, ...ups.map(u => h('p', { class: 'good' }, u)), ups.length && S.flags.cleared && S.party.some(c => c.lv >= FP.Job.LV && !c.job) ? 'มีคนถึง Lv 10 แล้ว ขึ้นดาดฟ้าไปสอบเลื่อนขั้นได้' : null, ups.length ? `ได้แต้มสเตตัส ${FP.GROW.pt} และแต้มสกิล ${FP.GROW.sp} ต่อเลเวล` : null,
   ], ups.length ? ['อัปเกรดเลย', 'ไว้ทีหลัง'] : ['ไปต่อ']);
   if (ups.length && go === 0) await FP.Grow.open(first);
 };

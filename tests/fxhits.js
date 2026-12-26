@@ -1,6 +1,6 @@
 /* นับจังหวะตีของทุกท่าโดยเดินเวลาอย่างเดียว → fx/hits.js   รันใหม่ทุกครั้งที่แก้ fx/skills.js หรือ fx/summons.js */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
-const page = '<!doctype html><body><canvas id="c"></canvas>' + ['fx/data', 'js/classes', 'js/poses', 'fx/engine', 'fx/cast', 'fx/skills', 'fx/summons', 'fx/skills2', 'fx/team', 'fx/presets'].map(s => `<script src="/${s}.js"></script>`).join('');
+const page = '<!doctype html><body><canvas id="c"></canvas>' + ['fx/data', 'js/classes', 'js/jobs', 'js/poses', 'fx/engine', 'fx/cast', 'fx/skills', 'fx/summons', 'fx/skills2', 'fx/team', 'fx/jobs', 'fx/presets'].map(s => `<script src="/${s}.js"></script>`).join('');
 const srv = http.createServer((q, s) => { if (q.url === '/') { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return s.end(page); } fs.readFile(path.join(R, q.url), (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': q.url.endsWith('.js') ? 'text/javascript' : 'image/webp' }); s.end(d); }); }).listen(0, async () => {
   const b = await chromium.launch(), out = {}, n = 6, all = [0, 1, 2, 3, 4, 5];
   await Promise.all(['pe', 'arts', 'sci', 'med', 'eng', 'music'].map(async fac => { const pg = await b.newPage(); pg.on('pageerror', e => { console.log('ERR', e.message); process.exitCode = 1; }); await pg.goto('http://localhost:' + srv.address().port + '/');

@@ -1,5 +1,5 @@
 /* ตรวจแผนที่: ประตูจับคู่กัน เดินถึงทุกจุด และฉากที่อ้างถึงมีจริง */
-const FP = require('./load')('maps', 'act2data', 'act3data', 'story', 'act2', 'act3', 'booth');
+const FP = require('./load')('maps', 'act2data', 'act3data', 'story', 'act2', 'act3', 'roof', 'booth');
 let bad = 0; const fail = m => { bad++; console.log('FAIL', m); };
 for (const id in FP.MAPS) {
   const m = FP.MAPS[id], w = m.rows[0].length;
@@ -15,7 +15,7 @@ for (const id in FP.MAPS) {
     if (e.item && !FP.ITEMS[e.item] || e.equip && !FP.EQUIPS[e.equip]) fail('ของ ' + c);
   }
   const solid = ch => '#WDTKLQGP'.includes(ch) || ['save', 'chest', 'sign', 'npc', 'shelf'].includes(m.ents[ch]?.type);
-  const door = Object.entries(m.ents).find(([, e]) => e.type === 'door')[0], st = [find(door)], seen = new Set([st[0].join()]);
+  const door = (Object.entries(m.ents).find(([, e]) => e.type === 'door') || ['d'])[0], st = [find(door)], seen = new Set([st[0].join()]);
   while (st.length) { const [x, y] = st.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, ch = m.rows[Y]?.[X]; if (ch && !seen.has(X + ',' + Y)) { seen.add(X + ',' + Y); if (!solid(ch)) st.push([X, Y]); } } }
   for (const c in m.ents) if (!seen.has(find(c).join()) && m.ents[c].reach !== 2) fail(`${id}.${c} เดินไปไม่ถึง`);
 }

@@ -1,7 +1,7 @@
 /* แกนระบบต่อสู้: ไม่ยุ่งกับหน้าจอ คุยกับ view เท่านั้น จึงจำลองใน Node ได้ */
 FP.BAD = ['poison', 'atkDown', 'defDown', 'sleep', 'absent'];
 FP.STATUS = {
-  poison: 'พิษ', regen: 'ฟื้นตัว', atkUp: 'โจมตี+', atkDown: 'โจมตี-', defUp: 'เกราะ+', defDown: 'เกราะ-',
+  spirit: 'ตำนานหนุนหลัง', ward: 'กันสถานะร้าย', poison: 'พิษ', regen: 'ฟื้นตัว', atkUp: 'โจมตี+', atkDown: 'โจมตี-', defUp: 'เกราะ+', defDown: 'เกราะ-',
   sleep: 'หลับ', taunt: 'ล่อเป้า', absent: 'ขาดเรียน', guard: 'ตั้งรับ', stun: 'มึน',
 };
 FP.DIFF = {
@@ -215,10 +215,11 @@ FP.Battle = class {
     const win = await this.contest(u), q = this.q, K = this.turn;
     if (roll) { if (win) await this.winSpecial(); else await this.loseSpecial(); this.special = null; }
     if (win && this.asker.guise) { const f = this.asker, n = f.guise.name; f.guise = null; f.fx.stun = 1; await this.v.fx({ t: 'note', u: f, text: `หน้ากากหลุด! นั่นไม่ใช่${n}` }); }
+    if (win && this.jobOf(u) === 'arts' && (u.verse = (u.verse || 0) + 1) % 3 === 0) { const n = Math.min(20, u.mmp - u.mp); u.mp += n; if (n) await this.v.fx({ t: 'mp', u, n }); }
     if (win) await this.crackBy(26 / this.allies.length + (this.combo > 2 ? 3 : 0)); else await this.rally();
     if (!win) { if (!K.saved) await this.counter(u, K.bet ? 1.5 : 1); delete u.fx.guard; return; }
     delete u.fx.guard;
-    this.turnMult = (this.fast ? 1.15 : 1) * (1 + Math.min(5, this.combo - 1) * .06) * (this.dreamed ? 1.5 : 1) * (K.bet ? 1.6 : 1);
+    this.turnMult = (this.fast ? 1.15 : 1) * (1 + Math.min(5, this.combo - 1) * .06) * (this.dreamed ? 1.5 : 1) * (K.bet ? 1.6 : 1) * (this.baton && this.baton !== u ? 1.2 : 1); this.baton = this.jobOf(u) === 'music' ? u : null;
     if (this.asker.m.trait !== 'cold') u.mp = Math.min(u.mmp, u.mp + 4 + (this.fast ? 2 : 0)); // น้ำแข็งไส: ตอบถูกก็ไม่ฟื้นสมาธิ
     if (K.tempo) for (const x of this.live(this.allies)) { const n = Math.min(6, x.mmp - x.mp); x.mp += n; if (n) await this.v.fx({ t: 'mp', u: x, n }); }
     await this.v.allyStart(this);
@@ -227,7 +228,7 @@ FP.Battle = class {
       if (c.type === 'flee' && !this.boss && !this.noFlee) { this.fled = true; await this.v.fx({ t: 'flee' }); return; }
       this.expertHit = q.own ? 1.25 : 1;
       if (c.type === 'attack') await this.act(u, { name: 'โจมตี', t: 'foe', k: FP.FACULTIES[u.ref.fac].atk === 'str' ? 'phys' : 'mag', pow: 1, el: 'phys' }, c.target);
-      if (c.type === 'skill') { u.mp -= c.skill.mp; await this.act(u, c.skill, c.target); }
+      if (c.type === 'skill') { u.mp -= c.skill.mp; if (c.skill.once) (this.spent ||= new Set()).add(u.id + c.skill.id); await this.act(u, c.skill, c.target); }
       if (c.type === 'team') { const s = this.teamSkill(u, c.old); if (s && this.tp >= 100) { this.tp = 0; await this.act(u, s); } }
       if (c.type === 'item') { this.bag[c.item]--; await this.useItem(u, FP.ITEMS[c.item], c.target); }
       if (c.type === 'guard') { u.fx.guard = 1; u.mp = Math.min(u.mmp, u.mp + 5); await this.v.fx({ t: 'guard', u }); }
@@ -235,6 +236,24 @@ FP.Battle = class {
       await this.checkPhase();
       if (this.over) return;
     }
+    await this.spirit(u);
+  }
+  isSpent(u, s) { return !!(s.once && this.spent?.has(u.id + s.id)); }
+  jobOf(u) { return u.side === 'ally' && u.ref?.job ? u.ref.fac : null; }
+  /* ขั้น 2: บุคคลที่อัปไว้ผลัดกันช่วยหลังตอบถูก */
+  async spirit(u) {
+    const L = u.fx.spirit && u.hp > 0 ? FP.Job.sums(u.ref) : [], foes = this.live(this.foes); if (!L.length || !foes.length) return;
+    const z = L[u.turnS = ((u.turnS ?? -1) + 1) % L.length], k = FP.FACULTIES[u.ref.fac].atk === 'str' ? 'phys' : 'mag'; await this.v.fx({ t: 'spirit', u, z });
+    if (z.k === 'heal') for (const x of this.live(this.allies)) await this.heal(x, u.st.mag * .9, u);
+    for (const x of z.t === 'foe' ? foes.slice(0, 1) : foes) await this.hit(u, x, { k, pow: z.t === 'foe' ? 1 : .55, el: z.el || z.burn.el });
+    await this.checkPhase();
+  }
+  /* ขั้น 2: ทุกคนที่อัปไว้ออกมาพร้อมกัน แต่ละคนใช้ธาตุและผลพิเศษของตัวเอง */
+  async combine(u, s) {
+    const L = FP.Job.sums(u.ref), k = FP.FACULTIES[u.ref.fac].atk === 'str' ? 'phys' : 'mag', T = () => s.t === 'foe' ? this.comboT.filter(x => x.hp > 0) : this.live(this.foes);
+    if (s.wake) for (const x of this.allies) if (x.hp <= 0) { x.hp = Math.round(x.mhp * s.wake); x.fx = {}; await this.v.fx({ t: 'revive', u: x, n: x.hp }); }
+    if (s.mend) for (const x of this.live(this.allies)) await this.heal(x, u.st.mag * s.mend * 2.4, u);
+    for (const z of L) { for (const x of T()) await this.hit(u, x, { k, pow: s.combo, el: z.el || z.burn.el, low: s.low, streak: s.streak }); await this.blend(u, z.k === 'heal' ? { ...z, pow: .5 } : z, T()); }
   }
   mates(u) { // คนที่ลืมตัวเอกร่วมท่ากับตัวเอกไม่ได้
     const F = this.forgot, out = F.includes(u.id) ? ['hero'] : F;
@@ -263,7 +282,7 @@ FP.Battle = class {
     if (z.hint) { this.hint += z.hint; await this.v.fx({ t: 'note', text: `ตัดตัวเลือกผิดให้ ${z.hint} ข้อถัดไป` }); }
     if (z.drain) await this.heal(m, mag * 1.5);
     for (const x of z.t === 'allies' ? pals : T.filter(x => x.hp > 0)) {
-      if (z.k === 'heal') await this.heal(x, mag * z.pow * 1.2);
+      if (z.k === 'heal') await this.heal(x, mag * z.pow * 1.2, m);
       if (z.cleanse) FP.BAD.forEach(b => delete x.fx[b]);
       for (const [name, n, p] of z.fx || []) await this.status(x, name, n, p);
     }
@@ -282,6 +301,7 @@ FP.Battle = class {
       const f = FP.FACULTIES[m.ref.fac];
       for (const x of T) if (x.hp > 0) await this.hit(m, x, { k: f.atk === 'str' ? 'phys' : 'mag', pow: FP.TEAM.pow(s.members.length), el: s.els?.[i] || f.core.el || 'light' });
     }
+    if (s.combo) { this.comboT = T; await this.combine(u, s); }
     if (s.sums) for (const [i, m] of s.members.entries()) for (const id of s.sums[i]) await this.blend(m, FP.Char.known(m.ref).find(z => z.id === id), T);
     for (const x of T) {
       if (s.k === 'phys' || s.k === 'mag') {
@@ -289,7 +309,7 @@ FP.Battle = class {
       }
       if (s.revive) { if (x.hp <= 0) { x.hp = Math.round(x.mhp * s.revive); x.fx = {}; await this.v.fx({ t: 'revive', u: x, n: x.hp }); } continue; }
       if (x.hp <= 0) continue;
-      if (s.k === 'heal' && s.pow) await this.heal(x, by * s.pow * 2.4 * FP.rf(.95, 1.05));
+      if (s.k === 'heal' && s.pow) await this.heal(x, by * s.pow * 2.4 * FP.rf(.95, 1.05), u);
       if (s.mpHeal) x.mp = Math.min(x.mmp, x.mp + s.mpHeal);
       if (s.shield) { x.shield = Math.round(by * s.shield * 2); await this.v.fx({ t: 'shield', u: x, n: x.shield }); }
       if (s.cleanse) FP.BAD.forEach(b => delete x.fx[b]);
@@ -305,6 +325,7 @@ FP.Battle = class {
   }
   async status(x, name, n, p = 1) {
     if (x.hp <= 0) return;
+    if (x.fx.ward && FP.BAD.includes(name)) return this.v.fx({ t: 'miss', u: x });
     if (name === 'sleep' && x.m && x.m.boss) p *= .25;
     if (Math.random() > p) return this.v.fx({ t: 'miss', u: x });
     x.fx[name] = Math.max(x.fx[name] || 0, n);
@@ -315,10 +336,11 @@ FP.Battle = class {
     let n = atk * s.pow * 2.1 * 50 / (50 + d * 1.6) * FP.rf(.92, 1.08);
     if (f.atkUp) n *= 1.3; if (f.atkDown) n *= .72;
     if (x.fx.defUp) n *= .7; if (x.fx.defDown) n *= 1.3; if (x.fx.guard) n *= .5; if (x.fx.stun) n *= 1.4;
+    if (s.low) n *= 1 + s.low * (1 - u.hp / u.mhp); if (s.streak) n *= 1 + s.streak * Math.min(8, this.combo || 0); if (this.jobOf(u) === 'pe') n *= 1 + .4 * (1 - u.hp / u.mhp);
     let weak = 0, crit = false;
     if (u.side === 'ally') {
       n *= this.turnMult * (this.expertHit || 1);
-      if (x.m.weak.includes(s.el)) { n *= 1.5; weak = 1; } else if (x.m.res.includes(s.el)) { n *= .65; weak = -1; }
+      if (x.m.weak.includes(s.el)) { n *= this.jobOf(u) === 'sci' ? 1.875 : 1.5; weak = 1; } else if (x.m.res.includes(s.el)) { n *= .65; weak = -1; }
       if (Math.random() < .04 + u.st.wit * .003) { n *= 1.5; crit = true; }
       if (x.guise) n *= .6;
       if (x.m.gimmick === 'smile') n *= [0, .65, .85, 1.25][this.phase];
@@ -331,8 +353,9 @@ FP.Battle = class {
     await this.v.fx({ t: 'dmg', u: x, n, abs, weak, crit });
     if (x.hp <= 0) { x.fx = {}; x.shield = 0; await this.v.fx({ t: 'ko', u: x }); }
   }
-  async heal(x, n) {
-    n = Math.round(Math.min(n, x.mhp - x.hp)); x.hp += n; await this.v.fx({ t: 'heal', u: x, n });
+  async heal(x, n, by) {
+    const over = Math.round(n - (x.mhp - x.hp)); n = Math.round(Math.min(n, x.mhp - x.hp)); x.hp += n; await this.v.fx({ t: 'heal', u: x, n });
+    if (by && over > 0 && this.jobOf(by) === 'med') { x.shield = Math.max(x.shield || 0, Math.min(over, Math.round(x.mhp * .4))); await this.v.fx({ t: 'shield', u: x, n: x.shield }); }
   }
   async useItem(u, it, x) {
     await this.v.fx({ t: 'act', u, s: { name: it.name, k: 'heal' }, T: [x] });
@@ -417,6 +440,7 @@ FP.Battle = class {
   tags(u) { return u.m?.gimmick === 'smile' ? [this.phase === 3 ? 'หน้ากากแตกแล้ว' : `หน้ากากร้าว ${Math.floor(this.crack)}%`] : u.m?.gimmick === 'names' ? [this.written ? 'ลิ้นชักเปิดแล้ว' : 'ลิ้นชักล็อก'] : u.guise ? [`ปลอมเป็น${u.guise.name}`] : u.m?.trait === 'fine' ? [`ค่าปรับ +${Math.round((this.fine - 1) * 100)}%`] : u.m?.rival && this.live(this.foes).filter(f => f.m.rival).length > 1 && u === this.live(this.foes)[0] ? [`พลังทีม ${this.rtp}%`] : u.m?.trait === 'guise' ? [] : u.m?.trait ? [FP.TRAITS[u.m.trait]] : []; }
   async preRound() {
     for (const u of this.allies) u.lock = null; this.clear = false;
+    if (this.round > 1) for (const u of this.live(this.allies)) if (this.jobOf(u) === 'eng' && this.live(this.foes).length) { await this.v.fx({ t: 'note', text: `ป้อมยิงของ${u.name}ทำงาน` }); this.turnMult = 1; await this.hit(u, FP.pick(this.live(this.foes)), { k: 'phys', pow: .5, el: 'elec' }); }
     if (this.guest === 'bua' && this.round % 3 === 1) { this.clear = true; this.hint += this.live(this.allies).length; await this.v.fx({ t: 'help', who: { id: 'bua', name: 'ใบบัว' }, text: '(เขียน) ฉันจะเปิดคำให้' }); }
     if (this.round % 2 && this.live(this.foes).some(f => f.m.trait === 'lock')) {
       const u = FP.pick(this.live(this.allies)), k = FP.pick(FP.Char.skills(u.ref)); if (k) { u.lock = k.id; await this.v.fx({ t: 'note', text: `ประทับตราห้ามยืม! ${u.name}ใช้ "${k.name}" ไม่ได้ในรอบนี้` }); }

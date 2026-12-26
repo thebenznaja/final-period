@@ -260,6 +260,16 @@ for (const [n, id] of [[2, 'tags'], [3, 'av3s'], [4, 'av4s']]) add(id, { bg: 'bg
     /* ผลพิเศษของตำนานที่ออกมา */
     const ids = sums.flat(), has = i => ids.includes(i); S.at(.6, () => { if (has('md7')) team.forEach((m, i) => S.at(i * .06, () => S.heal(m, 90))); else if (has('md8')) S.heal(team[sums.findIndex(a => a.includes('md8'))], 80); const good = [has('en8') && 'โล่ 0', has('pe8') && 'พลังโจมตี+', has('md7') && 'ฟื้นฟู'].filter(Boolean), bad = [has('sc8') && 'เกราะลด', has('mu8') && 'โจมตี ↓', has('ar8') && 'คิดช้าลง'].filter(Boolean); if (good.length) S.teamTag(good.join(' · '), 1, .25); if (bad.length) S.teamTag(bad.join(' · '), 0, .35, 1); }); });
 } });
+Object.assign(MARK, { buakaw: 'fx_fist', homer: '*lyre', curie: 'fx_flask', pasteur: 'fx_syringe', wright: 'fx_drill', mozart: '=♫' });
+Object.assign(SIG, {
+  buakaw(S, x, y, u) { S.every(3, .13, i => { S.slash(x, y, 620, [.8, -.7, .1][i], { col: '#ffd166', w: 30 }); S.snd('hit', .8, 1 + i * .15); S.ring(x, y, 180 + i * 50, { col: '#ff6a3d' }); }); S.word('เข่าลอย!', .6, p => ({ x, y: y - 220 * u, a: E.bell(p), s: 1 + p * .3 }), 90, '#ffffff', '#ff6a3d'); },
+  homer(S, x, y, u) { S.solid(.95, (c, p, t) => { c.globalAlpha = clamp((1 - p) * 5); FP.FXPROP.trojan(c, lerp(S.W + 300, x + 170 * u, E.out3(clamp(t * 2.6))), S.fl + 40, 380 * u, t > .4); }); S.every(6, .05, i => S.at(.3, () => S.solid(.22, (c, p) => { const X = lerp(x + 200 * u, x - 120 * u, p), Y = y + (i - 3) * 34 * u; D.line(c, [[X + 120 * u, Y], [X, Y]], 9, '#ffe9a0'); }))); S.snd('stomp', 1.2); },
+  curie(S, x, y, u) { S.solid(.8, (c, p, t) => D.pic(c, 'fx_flask', x, y - 260 * u, 170 * u * E.back(clamp(t * 4)), Math.sin(t * 8) * .1, clamp((1 - p) * 5))); S.glow(.8, (c, p, t) => { D.glow(c, x, y - 260 * u, 150 * u, '#8dffb0', 1 - p); if (t > .25) S.foes.forEach(o => D.beam(c, x, y - 260 * u, o.cx, o.cy, 26 * u * (1 - p), '#8dffb0', 1)); }); S.snd('zap', 1.1); },
+  pasteur(S, x, y, u) { for (let i = 0; i < 5; i++) S.solid(.55, (c, p) => D.pic(c, 'fx_syringe', x + (i - 2) * 95 * u, lerp(-160, y, E.in(p)), 150 * u, 0)); S.snd('whoosh', 1.1); },
+  wright(S, x, y, u) { S.solid(.9, (c, p, t) => FP.FXPROP.biplane(c, lerp(S.W + 240, -260, p), y - 250 * u, 360 * u, Math.sin(t * 6) * .06, t)); S.every(4, .07, i => S.at(.2, () => { S.solid(.25, (c, p) => D.disc(c, x + (i - 1.5) * 100 * u, lerp(y - 230 * u, S.fl - 20, E.in(p)), 20 * u, '#d8483a')); S.at(.25, () => S.boom(x + (i - 1.5) * 100 * u, S.fl - 20, .45, ['#fff', '#ffb24d'])); })); S.snd('metal', 1); },
+  mozart(S, x, y, u, f) { S.every(7, .06, i => { S.snd('note', 1, .8 + i * .1); S.ico('musical-notes', .3, p => ({ x: lerp(f.x - 80 * u, x, E.in(p)), y: y + Math.sin(i * 1.7) * 130 * u * (1 - p), s: 130 }), '#ffffff', i % 2 ? '#ffe45c' : '#ff5fc4'); }); },
+});
+FP.FXT = { shot, add2, grad, jolt, man, face, path, slam, starry, party, SIG, MARK, mark, who, fullSrc, SID };
 }
 
 /* ================= แบบดั้งเดิม: แบ่งจอ ฟันคนละจังหวะ แล้วหลอมพลังเป็นลูกเดียว ================= */

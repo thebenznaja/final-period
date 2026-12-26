@@ -206,7 +206,7 @@ Object.assign(FP.SCENES, words, {
     await L.clue(s, 'run'); await s.say('mai', 'ผมหางม้านั่น ท่ายืนนั่น... ครูแพรชัด ๆ');
     const k = L.loser(1); if (k) await forget(s, k);
     else { await s.say('rice', 'พวกเราสามคนมาไกลมากเลยนะ ฉัน ไม้เอก แล้วก็...'); await s.narr('ข้าวหอมนับนิ้วใหม่อีกรอบ แล้วไม่พูดต่อ'); }
-    S.flags.bookTale = 1; await s.narr('มีเสียงกระดาษฉีกดังมาจากข้างนอกหนังสือ'); s.then(() => FP.HUD());
+    S.flags.bookTale = 1; await s.narr('บนโต๊ะข้างทางออก มีชาอุ่น ๆ วางรอไว้ครบทุกคน ไม่รู้ใครเป็นคนชง'); await s.say('hero', 'พักแป๊บนึงเถอะ เดินมาไกลแล้ว'); FP.heal(); await s.narr('ทุกคนนั่งลงเงียบ ๆ เลือดและสมาธิเต็มทั้งทีม บันไดขึ้นดาดฟ้าอยู่ที่โถงห้องสมุด ขึ้นไปพักก่อนก็ได้'); await s.narr('มีเสียงกระดาษฉีกดังมาจากข้างนอกหนังสือ'); s.then(() => FP.HUD());
   },
   async histEnd(s) {
     const S = FP.S, f = S.flags, hero = FP.CAST.hero.name; if (f.bookHist) return s.narr('มือข้างนั้นยังถือยางลบอยู่ เป็นมือของเราเอง');
