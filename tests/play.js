@@ -1,14 +1,15 @@
 /* เล่นจริงในเบราว์เซอร์ตั้งแต่เริ่มจนจบด่าน แล้วถ่ายภาพหน้าจอ: node tests/play.js [กว้าง] [สูง] [โฟลเดอร์ภาพ] */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const [W, H, OUT] = [+process.argv[2] || 1100, +process.argv[3] || 720, process.argv[4] || '/tmp/fp-shots'];
-const root = path.join(__dirname, '..'), mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png' };
+const root = process.env.FP_ROOT || path.join(__dirname, '..'), /* FP_ROOT + FP_BASE=/final-period/ = เล่นจากชุดไฟล์ของ GitHub Pages */ base = process.env.FP_BASE || '/', mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png' };
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
-  const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(f)] || 'text/plain' }); r.end(d); }); }).listen(0);
+  const srv = http.createServer((q, r) => { const f = path.join(root, q.url === base ? 'index.html' : q.url.startsWith(base) ? q.url.slice(base.length).split('?')[0] : '_outside'); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(f)] || 'text/plain' }); r.end(d); }); }).listen(0);
   const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: W, height: H }, hasTouch: W < 620 });
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => m.type() === 'error' && !/fonts|ERR_/.test(m.text()) && errs.push(m.text()));
+  pg.on('response', q => q.status() >= 400 && !/favicon/.test(q.url()) && errs.push('404 ' + q.url()));
   await pg.route(/fonts\.g/, r => r.abort());
-  await pg.goto('http://localhost:' + srv.address().port);
+  await pg.goto('http://localhost:' + srv.address().port + base);
   const shot = async n => pg.screenshot({ path: path.join(OUT, n + '.png') });
   const seen = new Set(), once = async n => { if (!seen.has(n)) { seen.add(n); await pg.waitForTimeout(250); await shot(n); } };
   await pg.waitForSelector('.title'); await shot('01-title');
