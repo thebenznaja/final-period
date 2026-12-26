@@ -1,7 +1,7 @@
 /* ถ่ายแผ่นรวมเฟรมของสกิล:  node tests/fxsheet.js <โฟลเดอร์> <wide|tall> <คณะ|id,...>  เดินเวลาเองทีละ 1/60 วินาทีจึงได้ภาพซ้ำเดิม และจับข้อผิดพลาดทุกเฟรม */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), [out, mode = 'wide', which = 'all', times] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
-const page = '<!doctype html><body><canvas id="c"></canvas>' + ['fx/data', 'js/classes', 'fx/engine', 'fx/cast', 'fx/skills', 'fx/summons', 'fx/skills2', 'fx/team', 'fx/presets'].map(s => `<script src="/${s}.js"></script>`).join('');
+const page = '<!doctype html><body><canvas id="c"></canvas>' + ['fx/data', 'js/classes', 'js/poses', 'fx/engine', 'fx/cast', 'fx/skills', 'fx/summons', 'fx/skills2', 'fx/team', 'fx/presets'].map(s => `<script src="/${s}.js"></script>`).join('');
 const srv = http.createServer((q, s) => { if (q.url === '/') { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return s.end(page); } fs.readFile(path.join(R, decodeURIComponent(q.url)), (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': q.url.endsWith('.js') ? 'text/javascript' : 'image/webp' }); s.end(d); }); }).listen(0, async () => {
   const b = await chromium.launch(), pg = await b.newPage(); pg.on('pageerror', e => { console.log('ERR', e.message); process.exitCode = 1; }); await pg.goto('http://localhost:' + srv.address().port + '/');
   const ids = await pg.evaluate(w => [...FP.SKLIST, ...FP.TEAMSK].filter(s => w === 'all' || w.split(',').includes(s.fac) || w.split(',').includes(s.id)).map(s => s.id), which);

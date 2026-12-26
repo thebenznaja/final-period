@@ -59,6 +59,8 @@ FP.Art = {
   cache: {},
   load() { for (const id in FP.ART_READY) { const im = new Image(); im.src = 'assets/' + FP.ART_READY[id]; this.cache[id] = im; } },
   img(id) { const i = this.cache[id]; return i && i.complete && i.naturalWidth ? i : null; },
+  /* ท่าต่อสู้: ภาพเท่าสัดส่วนจริงทุกท่า ยืนจุดเดิม */
+  pose(img, who, p) { const m = FP.POSE[who][p]; img.src = `assets/pose_${who}_${p}.webp`; img.dataset.pose = p; img.style.cssText = `--iw:${FP.POSE[who].idle[0]};--w:${m[0]};--h:${m[1]};--c:${m[2]}`; return img; },
   /* คืน <img> ถ้ามีภาพจริง ไม่งั้นคืนกล่องแทนพร้อมชื่อ */
   el(id, label, full) {
     if (FP.ART_READY[id]) return FP.h('img', { class: 'art', 'data-id': id, draggable: 'false', src: 'assets/' + FP.ART_READY[id], alt: label || FP.ART[id]?.name || '' });

@@ -4,7 +4,7 @@ from PIL import Image
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', 'assets'); ids = {}
 src = {os.path.basename(f)[:-4]: f for d in ('out', 'src') for f in glob.glob(os.path.join(H, d, '*.png'))}
 for f in glob.glob(os.path.join(A, '*.webp')):
-    if not os.path.basename(f).startswith('sum_'): os.remove(f)
+    if not os.path.basename(f).startswith(('sum_', 'pose_')): os.remove(f)
 MAX = dict(port=(640, 960), unit=(640, 960), foe=(768, 768), cg=(1440, 960), bg=(1440, 960), ui=(1440, 960))
 def save(im, name, q=86): im.save(os.path.join(A, name + '.webp'), quality=q, method=5); ids[name] = name + '.webp'
 def trim(im, pad=6):

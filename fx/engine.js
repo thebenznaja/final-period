@@ -158,13 +158,13 @@ class Stage {
   /* cfg: {me:'hero', team:[...], foes:[...], bg} จัดวางตามจอแนวนอนหรือแนวตั้ง */
   async cast(cfg) {
     this.clear(); const tall = this.H > this.W, A = 'assets/';
-    await Promise.all([load('fx/tex.webp'), load(A + cfg.bg + '.webp'), ...cfg.team.flatMap(u => [load(`${A}unit_${u}.webp`)]), load(`${A}port_${cfg.me}.webp`), ...(cfg.ports ? cfg.team.map(u => load(`${A}port_${u}.webp`)) : []), ...(cfg.sum ? [load(`${A}sum_${cfg.sum}.webp`)] : []), ...cfg.foes.map(f => load(`${A}foe_${f}.webp`)), document.fonts?.load(`700 40px Kanit`, 'กA')].map(p => Promise.resolve(p)));
+    await Promise.all([load('fx/tex.webp'), load(A + cfg.bg + '.webp'), ...cfg.team.flatMap(u => Object.keys(FP.POSE[u]).filter(p => p !== 'hit').map(p => load(`${A}pose_${u}_${p}.webp`))), load(`${A}port_${cfg.me}.webp`), ...(cfg.ports ? cfg.team.map(u => load(`${A}port_${u}.webp`)) : []), ...(cfg.sum ? FP.sumSrc(cfg.sum).map(load) : []), ...cfg.foes.map(f => load(`${A}foe_${f}.webp`)), document.fonts?.load(`700 40px Kanit`, 'กA')].map(p => Promise.resolve(p)));
     this.bg = A + cfg.bg + '.webp'; this.port = `${A}port_${cfg.me}.webp`; this.who = cfg.me;
     const un = (src, side, x, y, h, name) => { const i = Img[src].i, u = { src, side, x, y, h, w: h * i.width / i.height, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, a: 1, tint: null, ta: 0, aura: null, aa: 0, split: 0, jit: 0, ghost: [], name, ph: rnd(6), get cx() { return this.x + this.ox; }, get cy() { return this.y + this.oy - this.h * .5; }, get top() { return this.y + this.oy - this.h; }, get fy() { return this.y + this.oy; } }; this.units.push(u); return u; };
     const n = cfg.foes.length, fp = tall ? (n > 1 ? [[330, 480, 205], [130, 440, 180], [540, 440, 180]] : [[270, 500, 320]]) : n > 1 ? [[350, 590, 250], [150, 540, 215], [555, 540, 215]] : [[330, 600, 350]];
     this.foes = cfg.foes.map((f, i) => un(`${A}foe_${f}.webp`, 'foe', ...fp[i], f));
     const tp = tall ? [[420, 900, 290], [535, 850, 235], [612, 910, 255], [670, 855, 230]] : [[890, 650, 330], [1020, 590, 275], [1110, 655, 300], [1205, 595, 275]], order = [cfg.me, ...cfg.team.filter(u => u !== cfg.me)];
-    this.team = order.map((u, i) => un(`${A}unit_${u}.webp`, 'ally', ...tp[i], u)); this.me = this.team[0]; this.foe = this.foes[0]; this.ally = this.team[2] || this.me;
+    this.team = order.map((u, i) => un(`${A}pose_${u}_idle.webp`, 'ally', ...tp[i], u)); this.me = this.team[0]; this.foe = this.foes[0]; this.ally = this.team[2] || this.me;
     this.mid = { x: this.foe.x, y: this.foe.y, cy: this.foe.y - this.foe.h * .5 }; this.tm = { x: this.team.reduce((s, u) => s + u.x, 0) / this.team.length, y: Math.max(...this.team.map(u => u.y)) - 20 }; this.fl = this.foe.y; // แนวพื้นฝั่งศัตรู
     this.u = tall ? .78 : 1; // ตัวคูณขนาดเอฟเฟกต์
   }
@@ -207,13 +207,15 @@ class Stage {
     this.shake(o.shake ?? 9, .3); this.snd('hit', o.vol ?? .7); this.star(x, y, 260, o.col || '#ffe9a8', .28, 'star_08'); this.sparks(x, y, 14, o.col || '#ffe9a8'); if (n && this.real) n = this.real.hit(u, n); if (n) this.num(u, n, '#fffbe8', o.big ? '#ff5a4a' : '#ffb34a', o.big);
   }
   num(u, s, c1, c2, big, dy = 0) { const x = u.cx + rnd(-26, 26) * this.u, y = u.cy - u.h * .12 + dy; this.word(String(s), 1.05, p => ({ x, y: y - 74 * E.out3(clamp(p * 1.6)) * this.u, s: p < .14 ? 2.1 - p / .14 * 1.1 : 1, a: p > .75 ? (1 - p) * 4 : 1 }), big ? 92 : 62, c1, c2); }
-  heal(u, n) { if (this.real) n = this.real.heal(u); if (n) this.num(u, '+' + n, '#f2fff4', '#46e08d'); this.burst(u.cx, u.fy - 20, 16, { tex: ['star_01', 'star_04'], col: ['#8dffb8', '#ffffff'], ang: -Math.PI / 2, spread: .5, sp: [80, 330], s: [24, 60], life: [.6, 1.2], r: u.w * .3 }); this.tint(u, '#b9ffd2', .6, .7); }
+  heal(u, n) { if (this.real) n = this.real.heal(u); if (u.base) { const d = u.base === 'ko'; u.base = u.after || null; if (d) { this.pose(u, 'kneel', .55); } else if (u !== this.me) this.pose(u); } if (n) this.num(u, '+' + n, '#f2fff4', '#46e08d'); this.burst(u.cx, u.fy - 20, 16, { tex: ['star_01', 'star_04'], col: ['#8dffb8', '#ffffff'], ang: -Math.PI / 2, spread: .5, sp: [80, 330], s: [24, 60], life: [.6, 1.2], r: u.w * .3 }); this.tint(u, '#b9ffd2', .6, .7); }
   tag(u, s, good, d = 0) { if (this.real && !(s = this.real.tag(s, u))) return; const n = u.tags = (u.tags || 0) + 1; this.word(s, 1.5, p => ({ x: u.cx, y: u.top - (12 - n * 40) * this.u + 40 * (1 - E.back(clamp(p * 4))), a: p > .8 ? (1 - p) * 5 : clamp(p * 6) }), 34, '#ffffff', good ? '#4fe08f' : '#ff6f86', d); }
   teamTag(s, good = 1, d = 0, foe) { if (this.real && !(s = this.real.tag(s, null, foe))) return; const U = foe ? this.foes : this.team; this.at(d, () => { const x = clamp(U.reduce((a, u) => a + u.x, 0) / U.length, 240 * this.u, this.W - 240 * this.u), y = Math.min(...U.map(u => u.y - u.h)) - 24 * this.u; this.word(s, 1.6, p => ({ x, y: y - 30 * E.back(clamp(p * 4)) * this.u, a: p > .8 ? (1 - p) * 5 : clamp(p * 6) }), 50, '#ffffff', good ? '#35c777' : '#ff4f70'); }); }
   buff(u, col, icn) { const x = u.x, y = u.y, h = u.h; this.ring(x, y, 130, { col, flat: .32 }); this.glow(.9, (c, p) => D.pillar(c, x, y, u.w * .9 * (1 - p * .5), h * 1.5, col, E.bell(p) * .55)); this.burst(x, y, 12, { tex: 'trace_06', col, ang: -Math.PI / 2, spread: .06, sp: [200, 620], s: [60, 130], asp: .16, rot: 0, r: u.w * .4, life: [.4, .9], drag: 1 }); if (icn) this.ico(icn, 1, p => ({ x, y: u.top - 34 * this.u - 26 * E.out3(p), s: 84 * E.back(clamp(p * 4)), a: p > .7 ? (1 - p) / .3 : 1 }), '#ffffff', col); }
   sleepy(u, d = 0) { if (this.real && !this.real.has(u, 'sleep')) return; this.at(d, () => { this.every(4, .28, i => this.word('Z', 1.3, p => ({ x: u.cx + (30 + p * 90 + Math.sin(p * 7) * 14) * this.u, y: u.top + (40 - p * 130) * this.u, s: .5 + p * .8, a: E.bell(p) }), 60, '#ffffff', '#a99bff')); this.tw(.7, p => { u.rot = -.09 * p; u.sy = 1 - .08 * p; }); u.tint = '#3a2a80'; this.tw(.7, p => u.ta = .45 * p); }); }
-  dash(u, x, y, d = .18) { const a = u.ox, b = u.oy; this.snd('whoosh', .6); this.tw(d, p => { u.ox = lerp(a, x - u.x, p); u.oy = lerp(b, y - u.y, p); }, 'out3'); this.emit(d, 50, () => u.ghost.push({ x: u.ox, y: u.oy, t: 0 })); }
+  dash(u, x, y, d = .18) { const a = u.ox, b = u.oy; this.snd('whoosh', .6); if (x === u.x && y === u.y) this.pose(u); else { this.pose(u, 'wind'); this.at(d * .7, () => this.pose(u, 'strike')); } this.tw(d, p => { u.ox = lerp(a, x - u.x, p); u.oy = lerp(b, y - u.y, p); }, 'out3'); this.emit(d, 50, () => u.ghost.push({ x: u.ox, y: u.oy, t: 0 })); }
   back0(u, d = .28) { this.dash(u, u.x, u.y, d); }
+  /* ท่าของฝ่ายเรา: เปลี่ยนภาพแล้วยืดหดเล็กน้อยให้รู้สึกถึงน้ำหนัก  hold = กลับท่าพักเองเมื่อครบเวลา */
+  pose(u, p, hold) { if (!u || u.side !== 'ally') return; p ||= u.base || 'idle'; if (u.pose !== p) { u.pose = p; u.pt = this.t; u.src = `assets/pose_${u.name}_${p}.webp`; u.pm = FP.POSE[u.name][p]; } const id = u.pid = (u.pid || 0) + 1; if (hold) this.at(hold, () => { if (u.pid === id) this.pose(u); }); }
   /* --- วาด 1 เฟรม --- */
   step(dt) {
     if (this.rateT > 0) { this.rateT -= dt; dt *= this.rate; } this.t += dt; this.shk.t += dt;
@@ -229,10 +231,10 @@ class Stage {
     for (const p of this.P) if (p.layer === layer) { const q = p.t / p.life, s = lerp(p.s0, p.s1, q), a = p.a * (q < .12 ? q / .12 : (1 - q) ** .8); if (p.im) D.img(c, p.im, p.x, p.y, s, s * p.im.height / p.im.width, p.rot, a); else D.img(c, tex(p.tex, p.col), p.x, p.y, s * p.asp, s, p.rot, a); }
   }
   unit(c, u) {
-    if (u.a <= 0) return; const i = Img[u.src].i, idle = Math.sin(this.t * 2.2 + u.ph) * .008, w = u.w * u.sx, h = u.h * (u.sy + idle), jx = u.jit ? rnd(-u.jit, u.jit) : 0;
+    if (u.a <= 0) return; const i = Img[u.src].i, m = u.pm, pop = m ? Math.exp(-(this.t - u.pt) * 11) * .07 : 0, idle = Math.sin(this.t * 2.2 + u.ph) * .008, w = (m ? m[0] * u.h : u.w) * u.sx * (1 + pop), h = u.h * (m ? m[1] : 1) * (u.sy + idle - pop), sh = m ? (.5 - m[2]) * w : 0, jx = u.jit ? rnd(-u.jit, u.jit) : 0;
     D.disc(c, u.x + u.ox, u.y - 4, u.w * .4, '#0c0520', .38 * u.a * clamp(1 + u.oy / 300, .15, 1), .22);
-    for (const g of u.ghost) { D.img(c, tinted(u.src, FAC[this.sk?.fac || 'pe'].col), u.x + g.x, u.y + g.y - h / 2, w, h, 0, (1 - g.t / .32) * .4); }
-    c.save(); c.translate(u.x + u.ox + jx, u.y + u.oy); c.rotate(u.rot); c.globalAlpha = u.a;
+    for (const g of u.ghost) { D.img(c, tinted(u.src, FAC[this.sk?.fac || 'pe'].col), u.x + g.x + sh, u.y + g.y - h / 2, w, h, 0, (1 - g.t / .32) * .4); }
+    c.save(); c.translate(u.x + u.ox + jx, u.y + u.oy); c.rotate(u.rot); c.translate(sh, 0); c.globalAlpha = u.a;
     const im = (x, y) => { c.drawImage(i, x - w / 2, y - h, w, h); if (u.ta > 0) { const a = c.globalAlpha; c.globalAlpha = a * clamp(u.ta); c.drawImage(tinted(u.src, u.tint), x - w / 2, y - h, w, h); c.globalAlpha = a; } };
     if (u.aa > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const v = tinted(u.src, u.aura); for (const [k, a] of [[1.12, .22], [1.06, .4]]) { c.globalAlpha = u.aa * a; c.drawImage(v, -w * k / 2, -h * (k + 1) / 2, w * k, h * k); } c.restore(); }
     if (u.split) { const r = u.sa || -.3, L = u.h * 2; for (const s of [-1, 1]) { c.save(); c.translate(0, -h / 2); c.rotate(r); c.beginPath(); c.rect(-L, s < 0 ? -L : 0, L * 2, L); c.clip(); c.rotate(-r); c.translate(0, h / 2); im(s * u.split * Math.cos(r), s * u.split * Math.sin(r) + s * u.split * .5); c.restore(); } } else im(0, 0);
