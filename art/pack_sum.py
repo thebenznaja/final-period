@@ -10,3 +10,6 @@ print(len(src))
 # หน้าตอนร่ายเวท cast_*.png คงกรอบ 2:3 ไว้ให้ตำแหน่งตาตรงกับ EYE ใน fx/cast.js
 for f in sorted(glob.glob(os.path.join(H, 'src', 'cast_*.png'))):
     im = Image.open(f); im.thumbnail((896, 1344), Image.LANCZOS); im.save(os.path.join(H, '../assets', os.path.basename(f)[:-4] + '.webp'), quality=86, method=5)
+# หน้าตอนเจ็บ hurt_*.png ใช้ในภาพตัดเข้าฉากสู้
+for f in sorted(glob.glob(os.path.join(H, 'src', 'hurt_*.png'))):
+    im = Image.open(f); im.thumbnail((640, 960), Image.LANCZOS); im.save(os.path.join(H, '../assets', os.path.basename(f)[:-4] + '.webp'), quality=86, method=5)

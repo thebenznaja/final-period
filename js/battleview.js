@@ -7,7 +7,7 @@ FP.BattleView = class {
     this.msg = h('div', { class: 'bmsg', role: 'status' }); this.panel = h('div', { class: 'panel' });
     this.stage = h('div', { class: 'stage' }, h('div', { class: 'bgart' }, FP.Art.el(this.bg, 'ฉาก: ' + (FP.ART[this.bg]?.name || ''))), this.foes, this.team, this.msg);
     this.el = h('div', { class: 'battle' }, this.stage, this.panel);
-    for (const u of b.allies) for (const p in FP.POSE[u.id]) (this.pre ||= []).push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); // เตรียมภาพทุกท่าไว้ก่อน
+    for (const u of b.allies) for (const p in FP.POSE[u.id]) (this.pre ||= []).push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); for (const u of b.allies) this.pre.push(Object.assign(new Image(), { src: `assets/hurt_${u.id}.webp` })); // เตรียมภาพทุกท่าไว้ก่อน
     for (const u of b.foes) this.foes.append(this.unit(u));
     for (const u of b.allies) this.team.append(this.unit(u));
     FP.UI.push(this.el, { key: e => this.key(e) });
@@ -31,6 +31,15 @@ FP.BattleView = class {
     if (o.img && !o.busy) this.pose(u);
   }
   /* ท่าพักตามสภาพจริง: หมดสติ บาดเจ็บ หลับ ตั้งรับ   ส่ง p มาเพื่อเล่นท่าชั่วคราว แล้วเรียกเปล่า ๆ เพื่อกลับ */
+  /* ภาพตัดเข้าหน้าตอนเจ็บ: โดนหนัก ใกล้หมดเลือด หรือล้ม (ไม่เกินครั้งเดียวต่อหนึ่งท่า) */
+  hurtLine(e) {
+    const u = e.u, low = u.mhp * .3; if (u.side !== 'ally' || !e.n || this.hurtDone) return '';
+    return u.hp <= 0 ? 'ไม่ไหวแล้ว...' : u.hp < low && u.hp + e.n >= low ? 'แย่แล้ว เลือดใกล้หมด!' : e.n >= u.mhp * .25 ? 'โดนเต็ม ๆ!' : '';
+  }
+  hurt(u, line) {
+    const h = FP.h; this.hurtDone = true; this.cut?.remove(); const el = this.cut = h('div', { class: 'hurtcut', 'data-who': u.id, 'aria-hidden': 'true' }, h('img', { src: `assets/hurt_${u.id}.webp`, alt: '', draggable: 'false' }), h('p', {}, h('b', {}, u.name), line));
+    this.map.get(u).el.closest('.stage').append(el); setTimeout(() => el.remove(), 1000);
+  }
   pose(u, p) {
     const o = this.map.get(u); if (!o?.img) return; o.busy = !!p; p ||= u.hp <= 0 ? 'ko' : u.fx.sleep || u.fx.stun ? 'kneel' : u.fx.guard || u.guard ? 'charge' : u.hp < u.mhp * .3 ? 'weak' : 'idle';
     if (o.img.dataset.pose === p) return; FP.Art.pose(o.img, u.id, p); o.el.classList.remove('swap'); void o.el.offsetWidth; o.el.classList.add('swap'); o.el.classList.toggle('lunge', p === 'strike');
@@ -176,7 +185,7 @@ FP.BattleView = class {
     if (this.rec && e.t !== 'end') { if (e.t === 'dmg') this.weak(e, this.rec.e.s.burn?.el || this.rec.e.s.el); this.rec.ev.push(e); return; }
     if (this.rec) { const r = this.rec; this.rec = null; if (await FP.SkillFx.play(this, r)) { this.syncAll(); await FP.wait(260); } else { this.act = r.e; this.syncAll(); for (const x of r.ev) await this.fx(x); } }
     if (e.t === 'act') {
-      this.act = e; this.say(`${e.u.name}: ${e.s.name}`); o.el.classList.add('acting');
+      this.act = e; this.hurtDone = false; this.say(`${e.u.name}: ${e.s.name}`); o.el.classList.add('acting');
       if (e.u.side === 'ally') this.panel.replaceChildren(FP.h('p', { class: 'turn' }, `${e.u.name} ใช้ ${e.s.name}`));
       this.syncAll(); if (e.u.side === 'ally') this.pose(e.u, !e.s.k || e.s.k === 'phys' ? 'wind' : 'charge'); await FP.wait(480); if (e.u.side === 'ally') this.pose(e.u, !e.s.k || e.s.k === 'phys' ? 'strike' : 'cast');
     }
@@ -185,7 +194,7 @@ FP.BattleView = class {
       this.pop(e.u, e.n ? String(e.n) : 'กันได้', 'd' + (e.crit ? ' crit' : ''));
       if (e.weak === 1) { this.pop(e.u, 'แพ้ทาง!', 'w'); this.weak(e, this.act?.s.el); }
       if (e.weak === -1) this.pop(e.u, 'ต้านทาน', 'r');
-      FP.sfx(e.u.side === 'foe' ? 'hit' : 'hurt'); o.el.classList.remove('hit'); void o.el.offsetWidth; o.el.classList.add('hit'); if (e.n && e.u.side === 'ally') this.pose(e.u, 'hit'); await FP.wait(e.u.side === 'ally' ? 420 : 330); if (e.u.side === 'ally') this.pose(e.u, e.u.hp <= 0 ? 'kneel' : undefined);
+      FP.sfx(e.u.side === 'foe' ? 'hit' : 'hurt'); o.el.classList.remove('hit'); void o.el.offsetWidth; o.el.classList.add('hit'); if (e.n && e.u.side === 'ally') this.pose(e.u, 'hit'); const line = this.hurtLine(e); if (line) this.hurt(e.u, line); await FP.wait(line ? 900 : e.u.side === 'ally' ? 420 : 330); if (e.u.side === 'ally') this.pose(e.u, e.u.hp <= 0 ? 'kneel' : undefined);
     }
     if (e.t === 'heal' && e.n) { this.pop(e.u, '+' + e.n, 'h'); FP.sfx('heal'); await FP.wait(220); }
     if (e.t === 'mp') { this.pop(e.u, `สมาธิ ${e.n > 0 ? '+' : ''}${e.n}`, 'h'); await FP.wait(220); }
