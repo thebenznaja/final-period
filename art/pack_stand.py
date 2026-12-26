@@ -1,7 +1,7 @@
 """ตัวแทนของภาพที่ยังไม่ได้วาด ย้อมสีจากภาพเดิม เพื่อให้เล่นได้ครบ:  python3 art/pack_stand.py (รันหลัง pack.py)
 พอมี art/src/<ชื่อ>.png แล้ว ตัวแทนจะไม่ถูกสร้างทับ"""
 import os, json, numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); A = os.path.join(R, 'assets'); src = lambda n: os.path.exists(f'{R}/art/src/{n}.png')
 def tint(n, col, k=.5, flip=0, dark=1):
     i = Image.open(f'{A}/{n}.webp').convert('RGBA'); a = np.asarray(i).astype(float); g = a[..., :3].mean(-1, keepdims=True) / 255
@@ -19,6 +19,12 @@ for n in list(made):
     if n.startswith('foe_'): i = Image.open(f'{A}/{n}.webp'); i.thumbnail((170, 170), Image.LANCZOS); i.save(f'{A}/m{n}.webp', quality=86); made.append('m' + n)
 i = Image.open(f'{A}/pose_rice_charge.webp').convert('RGBA').transpose(Image.FLIP_LEFT_RIGHT); i.save(f'{A}/foe_ricefoe.webp', quality=88, method=5); made.append('foe_ricefoe')
 Image.open(f'{A}/foe_proctor.webp').save(f'{A}/foe_exam6.webp', quality=86, method=5); made.append('foe_exam6')
+# บุคคลที่ยังไม่มีภาพ: เงาแสงสีคณะ ยืมรูปทรงจากคนในคณะเดียวกัน ไม่ใช้หน้าคนอื่น
+for n, (b, c) in {'buakaw': ('khanom', (255, 120, 80)), 'homer': ('phu', (255, 205, 120)), 'curie': ('darwin', (110, 240, 180)), 'pasteur': ('hippo', (255, 150, 170)), 'wright': ('vinci', (110, 220, 215)), 'mozart': ('beet', (200, 160, 255))}.items():
+    if src('sum_' + n) or src(f'sum_{n}_full'): continue
+    f = f'{A}/sum_{b}_full.webp'; f = f if os.path.exists(f) else f'{A}/sum_{b}.webp'; a = np.asarray(Image.open(f).convert('RGBA')).astype(float); g = a[..., :3].mean(-1) / 255; y = np.linspace(0, 1, a.shape[0])[:, None]
+    e = Image.fromarray(a[..., 3].astype('uint8')); rim = np.clip(a[..., 3] - np.asarray(e.filter(ImageFilter.GaussianBlur(9))).astype(float), 0, 255) / 128; k = .22 + .3 * g + .3 * y; o = np.dstack([np.clip(k * v + rim * 235, 0, 255) for v in c] + [a[..., 3] * .92])
+    Image.fromarray(o.astype('uint8')).save(f'{A}/sum_{n}.webp', quality=86, method=5); made.append('sum_' + n)
 if not src('map_teacher'):  # ครูแพรฟุบที่โต๊ะหลังห้อง
     t = Image.open(f'{A}/port_teacher.webp').convert('RGBA'); t = t.crop(t.getbbox()); t = t.crop((0, 0, t.width, int(t.height * .62))); t.thumbnail((112, 128), Image.LANCZOS); d = Image.open(f'{A}/tile_desk.webp').convert('RGBA'); d = d.crop(d.getbbox()); d.thumbnail((170, 170), Image.LANCZOS)
     c = Image.new('RGBA', (180, 256)); c.alpha_composite(t, ((180 - t.width) // 2, 256 - d.height - t.height + 46)); c.alpha_composite(d, ((180 - d.width) // 2, 256 - d.height)); c.save(f'{A}/map_teacher.webp', quality=88); made.append('map_teacher')

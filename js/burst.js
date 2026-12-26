@@ -20,7 +20,7 @@ FP.Burst = {
   auto(c) { for (const k of ['end', 'fast', 'long', 'end', 'fast', 'long']) FP.Burst.learn(c, k); },
   fix(c) {
     if (c.bu) { const b = c.bu; c.bu = {}; for (const k in FP.Burst.UP) c.bu[k] = [0, 1, 2].includes(b[k]) && (!b[k] || c.lv >= FP.Burst.need[b[k] - 1]) ? b[k] : 0; }
-    c.bg = FP.clamp(+c.bg || 0, 0, 100);
+    if (c.bg != null) c.bg = FP.clamp(+c.bg || 0, 0, 100);
   },
   skill(c, ok) { const B = FP.BURST[c.id], f = FP.FACULTIES[c.fac]; return { id: 'bu_' + c.id, name: B.end, t: 'foes', k: f.atk === 'str' ? 'phys' : 'mag', el: f.core.el || 'light', pow: [1.4, 2.4, 3.4, 4.8][ok] * (1 + .25 * c.bu.end), ok, desc: B.fin }; },
 };
