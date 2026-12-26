@@ -169,7 +169,7 @@ FP.BattleView = class {
         ].filter(Boolean));
       };
       const styles = ts => {
-        const L = FP.TEAM.styles(ts.members.length), sm = b.teamSkill(u, 'sum'); if (ts.members.length > 3) L.push(['sum', 'ตำนานรวมพลัง', sm ? `อัญเชิญ ${sm.sums.flat().map(id => FP.SKFX[id].summon.name).join(', ')} พร้อมกัน ได้ผลพิเศษของทุกท่า` : 'ต้องมีคนอัปท่าอัญเชิญ (Lv 5) อย่างน้อย 1 คน', !sm]);
+        const L = FP.TEAM.styles(ts.members.length), sm = b.teamSkill(u, 'sum'); L.push(['sum', 'ตำนานรวมพลัง', sm ? `อัญเชิญ ${sm.sums.flat().map(id => FP.SKFX[id].summon.name).join(', ')} พร้อมกัน ได้ผลพิเศษของทุกท่า` : 'ต้องมีคนอัปท่าอัญเชิญ (Lv 5) อย่างน้อย 1 คน', !sm]);
         show('เลือกท่ารวมพลัง', L.map(([old, name, sub, no]) => btn(name, sub, () => { FP.S.teamOld = old; end({ type: 'team', old }); }, !!no, (FP.S.teamOld || false) === old, 'style' + (old === 'sum' ? ' wide' : ''))), root);
       };
       const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(s.name + (s.rank > 1 ? ` ขั้น ${s.rank}` : ''), `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || (s.t === 'dead' && !anyDead), i === 1)), root);

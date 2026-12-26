@@ -226,7 +226,7 @@ FP.Battle = class {
   teamSkill(u, old) { // null เมื่อเหลือคนเดียว
     const M = this.mates(u), n = M.length; if (n < 2) return null;
     let sums, own; if (old === 'sum') { // ท่าอัญเชิญที่แต่ละคนเรียนไว้ คนเดียวกันไม่ออกมาซ้ำ
-      if (n < 4) return null; own = M.map(m => FP.Char.known(m.ref).filter(s => s.summon)); const seen = new Set(); sums = M.map(() => []);
+      own = M.map(m => FP.Char.known(m.ref).filter(s => s.summon)); const seen = new Set(); sums = M.map(() => []);
       for (let r = 0; r < 2; r++) own.forEach((L, i) => { const s = L.find(s => !seen.has(s.id)); if (s) { seen.add(s.id); sums[i].push(s.id); } }); if (!seen.size) return null;
     }
     return { ...(sums && { sums, els: own.map(L => L[0]?.el) }), id: FP.TEAM.id(n, old), name: FP.TEAM.name(n), t: 'foes', k: 'team', members: M, desc: `${M.map(x => x.name).join(' × ')} โจมตีศัตรูทุกตัวพร้อมกัน` };

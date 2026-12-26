@@ -31,7 +31,7 @@ FP.SkillFx = {
   warm(v) {
     if (FP.Set.fx === 'off') return; const A = 'assets/', L = ['fx/tex.webp', `${A}${v.bg}.webp`, ...v.b.foes.map(f => `${A}foe_${f.id}.webp`)];
     for (const u of v.b.allies) { L.push(...Object.keys(FP.POSE[u.id]).map(p => `${A}pose_${u.id}_${p}.webp`), `${A}cast_${u.id}.webp`); for (const s of FP.Char.skills(u.ref)) for (const n of FP.SKFX[s.id]?.objs || []) L.push(`${A}${n}.webp`); for (const s of FP.Char.skills(u.ref)) if (s.summon) L.push(...FP.sumSrc(FP.SKFX[s.id].sum)); }
-    const F = v.b.allies.map(u => u.ref.fac), n = F.length; if (n > 1) for (const id of n > 2 ? ['tag', 'av3', ...(n > 3 ? ['av4', 'av4s'] : [])] : ['tag']) L.push(...FP.teamObjs(id, F, id === 'av4s' ? F.map(() => []) : null).map(o => `${A}${o}.webp`));
+    const F = v.b.allies.map(u => u.ref.fac), n = F.length; if (n > 1) for (const id of n > 2 ? ['tag', 'av3', 'av3s', ...(n > 3 ? ['av4', 'av4s'] : [])] : ['tag', 'tags']) L.push(...FP.teamObjs(id, F, id.endsWith('s') ? F.map(() => []) : null).map(o => `${A}${o}.webp`));
     for (const f of new Set(L)) Promise.resolve(load(f)).catch(() => {});
   },
   fit() {

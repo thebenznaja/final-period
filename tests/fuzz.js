@@ -13,6 +13,6 @@ const nop = async () => {};
       async command(b, u) { const dead = b.allies.filter(x => x.hp <= 0), S = FP.Char.skills(u.ref).filter(s => s.mp <= u.mp && (s.t !== 'dead' || dead.length)), tg = t => FP.pick(t === 'foe' ? b.live(b.foes) : t === 'dead' ? dead : b.live(b.allies)); const old = FP.pick([false, true, 'sum']), ts = b.teamSkill(u, old); if (b.tp >= 100 && ts) { used.add(ts.id); return { type: 'team', old }; } const r = Math.random(); if (r < .7 && S.length) { const s = FP.pick(S); used.add(s.id); return { type: 'skill', skill: s, target: tg(s.t) }; } if (r < .8) { const k = FP.pick(['bread', 'tea']); if (b.bag[k] > 0) return { type: 'item', item: k, target: tg('ally') }; } if (r < .85) return { type: 'guard' }; if (r < .86) return { type: 'flee' }; return { type: 'attack', target: tg('foe') }; } };
     const r = await Promise.race([b.run(v), new Promise((_, n) => setTimeout(() => n(new Error('ไม่จบ')), 8000))]); if (r.rounds > 400) { bad++; console.log('ยาวผิดปกติ', r.rounds, group); }
   }
-  const all = F.reduce((n, f) => n + 1 + FP.FACULTIES[f].skills.length, FP.TEAMSK?.length || 7);
+  const all = F.reduce((n, f) => n + 1 + FP.FACULTIES[f].skills.length, FP.TEAMSK?.length || 9);
   console.log(`3000 ไฟต์ ใช้สกิลครบ ${used.size}/${all} สกิลช่วยตอบ ${helped.size}/18 ผิดพลาด ${bad}`); process.exit(bad || used.size !== all || helped.size !== 18 ? 1 : 0);
 })();
