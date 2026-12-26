@@ -72,7 +72,7 @@ P.script = function (sk, spec, mode = 'full') {
   if (own) ; else if (full) this.at(T - .1, () => { if (tier === 3) { this.snd('whoosh'); this.cutFull(F, sk, spec, .85, 1.75); } else { this.snd('cut'); this.cutBand(F, sk, spec, C + .15, tier === 2); } });
   else this.at(.1, () => this.top(1.1, (c, p) => { const { W, H } = this, q = bandIn(p, .2, .75), y = H * .16; c.globalAlpha = q; c.fillStyle = F.deep; c.save(); c.translate(W / 2, y); c.rotate(-.03); c.fillRect(-W * q, -38, W * 2 * q, 76); c.fillStyle = F.hi; c.fillRect(-W * q, -41, W * 2 * q, 4); c.fillRect(-W * q, 37, W * 2 * q, 4); fitText(c, sk.name, 0, 0, 56, W * .9, '#fff', F.hi, q, 0); c.restore(); }));
   this.at(go, () => { this.star(me.cx, me.cy, 300, F.hi, .3); this.tw(.5, p => me.aa = 1 - p); this.tw(.1, p => me.oy = -16 * (1 - p) * this.u); this.dark(spec.dark ?? .5, spec.dcol || F.deep, .25); this.home(.35); this.pose(me, 'cast', spec.hold || Math.min(1.5, dur * .5)); spec.run(this, F); });
-  this.at(go + dur - .35, () => { this.dark(0, null, .35); this.tw(.35, p => this.box = 1 - p); });
+  this.at(go + dur - .35, () => { this.dark(0, null, .35); this.tw(.35, p => this.box = Math.min(this.box, 1 - p)); });
   this.endT = go + dur; this.peakT = go + (spec.peak ?? spec.dur * .55) - (spec.dur - dur); return this.endT;
 };
 }
