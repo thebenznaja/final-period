@@ -1,7 +1,7 @@
 /* ตัวเล่นคัตซีน */
-FP.LOST = { lost: true };
+FP.LOST = { lost: true }; FP.LEFT = { left: true };
 /* จอแนวตั้งเห็นภาพไม่เต็มความกว้าง ให้กล้องเลื่อนจากจุดแรกไปจุดสำคัญ (% แนวนอน) */
-FP.CG_PAN = { cg_01: [0, 86], cg_02: [0, 84], cg_03: [0, 90], cg_04: [19, 91], cg_05: [0, 50], cg_06: [4, 88], cg_07: [88, 50], cg_08: [0, 72], cg_09: [30, 74], cg_10: [0, 55], cg_11: [88, 52], cg_12: [17, 96] };
+FP.CG_PAN = { cg_01: [0, 86], cg_02: [0, 84], cg_03: [0, 90], cg_04: [19, 91], cg_05: [0, 50], cg_06: [4, 88], cg_07: [88, 50], cg_08: [0, 72], cg_09: [30, 74], cg_10: [0, 55], cg_11: [88, 52], cg_12: [17, 96], cg_13: [4, 56], cg_14: [0, 100], cg_15: [0, 100], cg_16: [22, 34], cg_17: [4, 72] };
 FP.Scene = {
   async play(name) {
     const prev = FP.mode; FP.mode = 'scene'; FP.keys.clear();
@@ -43,12 +43,18 @@ FP.Scene = {
         FP.sfx('up'); FP.UI.focus(next); await line('', null, `${n} เข้าร่วมทีม! คณะ${FP.FACULTIES[r.fac].name} เริ่มที่ Lv 1 และจะได้ EXP เพิ่มจนกว่าจะตามคุณทัน`); await FP.Grow.open(id); FP.UI.focus(next);
       },
       async fight(group, opt = {}) { s.skipping = false; box.hidden = true; const r = await FP.startBattle(group, { noFlee: true, ...opt }); if (!r.won) throw FP.LOST; FP.mode = 'scene'; FP.UI.focus(next); return true; },
+      /* ดวลตัวต่อตัว: เลือกตัวแทนหนึ่งคน แพ้แล้วไม่จบเกม */
+      async duel(foe, title) {
+        s.skipping = false; box.hidden = true; const P = FP.S.party, ok = P.length > 1 ? await FP.UI.ask(title, `${FP.MONSTERS[foe].name}ขอดวลชิงตอบแบบตัวต่อตัว ส่งใครขึ้นสู้ดี แพ้ก็ลองใหม่ได้ ไม่เสียอะไร`, P.map(c => `${c.name} · ${FP.FACULTIES[c.fac].name} Lv ${c.lv}`)) : 0;
+        FP.heal(); const r = await FP.startBattle([foe], { noFlee: true, soft: true, only: [P[ok].id] }); FP.heal(); FP.mode = 'scene'; FP.UI.focus(next); return r.won && P[ok].id;
+      },
+      leave(f) { after = f; throw FP.LEFT; }, // ออกจากฉากโดยยังไม่นับว่าผ่านเหตุการณ์
       then(f) { after = f; },
     };
-    let ok = true;
-    try { await FP.SCENES[name](s); } catch (e) { if (e !== FP.LOST) { FP.UI.pop(el); FP.mode = 'world'; throw e; } ok = false; }
+    let ok = true, left = false;
+    try { await FP.SCENES[name](s); } catch (e) { if (e === FP.LEFT) left = true; else if (e !== FP.LOST) { FP.UI.pop(el); FP.mode = 'world'; throw e; } ok = false; }
     clearInterval(timer); FP.UI.pop(el); FP.Music.cg = null;
-    if (ok) { FP.mode = prev === 'title' ? 'world' : prev; if (after) after(); }
+    if (ok || left) { FP.mode = prev === 'title' ? 'world' : prev; if (after) after(); }
     return ok;
   },
   /* ข้อความสั้นบนแผนที่ */

@@ -1,7 +1,8 @@
 /* แผนที่เดินได้: วาดบน canvas ภาพมาจาก FP.ART_READY ถ้าไม่มีไฟล์จะวาดรูปทรงแทน */
-FP.SIGN_ART = { 'โต๊ะครู': 'tile_table', 'ประตูดาดฟ้า': 'obj_door', 'ประตูหน้าอาคาร': 'obj_door', 'ตู้เก็บไม้กวาด': '*closet', 'แท่นอ่านหนังสือ': 'obj_lectern', 'กรงลวดตาข่าย': '*cage', 'ตู้กุญแจ': '*keybox' };
+FP.SIGN_ART = { 'โต๊ะครู': 'tile_table', 'ประตูดาดฟ้า': 'obj_door', 'ประตูหน้าอาคาร': 'obj_door', 'สะพานกลับอาคาร 1': 'obj_door', 'ป้ายกำหนดการ': 'obj_lectern', 'ภาพถ่ายหมู่เก่า': 'obj_lectern', ...Object.fromEntries(['ซุ้มปาลูกโป่ง', 'ซุ้มบันไดใจกล้า', 'ซุ้มจับคู่ความจำ', 'ซุ้มแลกของรางวัล', 'ซุ้มเก้าอี้ว่าง', 'ซุ้มเพื่อนร่วมคลื่น', 'ซุ้มชู้ตไม่มีพลาด'].map(n => [n, 'obj_booth'])), 'ตู้เก็บไม้กวาด': '*closet', 'แท่นอ่านหนังสือ': 'obj_lectern', 'กรงลวดตาข่าย': '*cage', 'ตู้กุญแจ': '*keybox' };
 FP.World = {
   SOLID: new Set('#WDTKLQGP'),
+  BIG: { proctor: 1, emcee: 1 },
   VX: { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] },
   init() {
     this.cv = FP.$('map'); this.ctx = this.cv.getContext('2d');
@@ -165,7 +166,7 @@ this.fit();
     const cam = (pos, len, view, a = 0, b = 0) => len * T <= view - a - b ? a + (view - a - b - len * T) / 2 : FP.clamp(view / 2 - (pos + .5) * T, view - len * T - b, a);
     this.ox = Math.round(cam(p.fx, W, this.w)); const U = FP.MapArt.UP; this.oy = Math.round(cam(p.fy + U, H + U, this.hh, top, bot) + U * T);
     const px = x => this.ox + x * T, py = y => this.oy + y * T;
-    const img = (id, x, y, s = 1, flip) => { const own = id?.[0] === '*'; let i = own ? FP.MapArt.sprite(id.slice(1)) : FP.Art.img(id); if (!i) return false; if (own || /^obj_(chest|save|lectern|book)/.test(id)) i = FP.MapArt.grade(i, m.theme, (y + 1) / H, own); const iw = i.naturalWidth || i.width, ih = i.naturalHeight || i.height, r = Math.min(T * s / iw, T * s / ih), w = iw * r, h = ih * r; if (flip) { c.save(); c.translate(px(x) + T / 2, 0); c.scale(-1, 1); c.drawImage(i, -w / 2, py(y) + T - h, w, h); c.restore(); } else c.drawImage(i, px(x) + (T - w) / 2, py(y) + T - h, w + (s === 1 ? .6 : 0), h + (s === 1 ? .6 : 0)); return true; };
+    const img = (id, x, y, s = 1, flip) => { const own = id?.[0] === '*'; let i = own ? FP.MapArt.sprite(id.slice(1)) : FP.Art.img(id); if (!i) return false; if (own || /^obj_(chest|save|lectern|book)/.test(id)) i = FP.MapArt.grade(i, m.night ? 'night' : m.theme, (y + 1) / H, own); const iw = i.naturalWidth || i.width, ih = i.naturalHeight || i.height, r = Math.min(T * s / iw, T * s / ih), w = iw * r, h = ih * r; if (flip) { c.save(); c.translate(px(x) + T / 2, 0); c.scale(-1, 1); c.drawImage(i, -w / 2, py(y) + T - h, w, h); c.restore(); } else c.drawImage(i, px(x) + (T - w) / 2, py(y) + T - h, w + (s === 1 ? .6 : 0), h + (s === 1 ? .6 : 0)); return true; };
     const box = (x, y, col, a = 0, r = 0) => { c.fillStyle = col; const g = a * T; c.beginPath(); c.roundRect(px(x) + g, py(y) + g, T - g * 2, T - g * 2, r); c.fill(); };
     /* ป้ายชื่อ: ไม่แสดงของที่อยู่นอกจอ (ยกเว้นประตูใกล้ ๆ) และขยับหนีกันเมื่อซ้อน */
     const tags = [], label = (s, x, y, col = '#211b35', ink = '#FFF4DF') => {
@@ -181,10 +182,10 @@ this.fit();
     const names = [];
     for (const e of this.ents) {
       const wallArt = e.type === 'door' || e.y === 0; if (!wallArt) acts.push([e.y - .001, () => {
-      const open = FP.S.opened[e.key], id = { door: /บันได/.test(e.label || '') ? 'obj_stairs' : 'obj_door', save: 'obj_save', sign: FP.SIGN_ART[e.name], chest: open ? 'obj_chest_open' : 'obj_chest', shelf: 'obj_book', npc: e.who === 'proctor' ? 'mfoe_proctor' : FP.Art.img(`map_${e.who}_f`) ? `map_${e.who}_f` : 'map_' + e.who }[e.type];
-      if (e.type !== 'shelf' && e.y < H - 1) blob(e.x, e.y, e.type === 'npc' && e.who === 'proctor' ? 2 : 1.1);
-      if (!(id && img(id, e.x, e.y, e.type === 'npc' ? (e.who === 'proctor' ? 2.6 : 1.6) : e.type === 'shelf' ? 1.3 : e.type === 'chest' ? .92 : id[0] === '*' ? 1.6 : 1.35))) {
-        if (e.type === 'npc') { c.fillStyle = e.who === 'proctor' ? '#c23a2b' : '#2f63c9'; c.beginPath(); c.arc(px(e.x) + T / 2, py(e.y) + T / 2, T * .4, 0, 7); c.fill(); }
+      const open = FP.S.opened[e.key], id = { door: /บันได/.test(e.label || '') ? 'obj_stairs' : 'obj_door', save: 'obj_save', sign: FP.SIGN_ART[e.name], chest: open ? 'obj_chest_open' : 'obj_chest', shelf: 'obj_book', npc: FP.World.BIG[e.who] ? 'mfoe_' + e.who : FP.Art.img(`map_${e.who}_f`) ? `map_${e.who}_f` : 'map_' + e.who }[e.type];
+      if (e.type !== 'shelf' && e.y < H - 1) blob(e.x, e.y, e.type === 'npc' && FP.World.BIG[e.who] ? 2 : 1.1);
+      if (!(id && img(id, e.x, e.y, e.type === 'npc' ? (FP.World.BIG[e.who] ? 2.6 : e.small ? 1.25 : 1.6) : e.type === 'shelf' ? 1.3 : e.type === 'chest' ? .92 : id === 'obj_booth' ? 2.1 : id[0] === '*' ? 1.6 : 1.35))) {
+        if (e.type === 'npc') { c.fillStyle = FP.World.BIG[e.who] ? '#c23a2b' : '#2f63c9'; c.beginPath(); c.arc(px(e.x) + T / 2, py(e.y) + T / 2, T * .4, 0, 7); c.fill(); }
         else if (e.type === 'shelf') { box(e.x, e.y, '#6a7079', .09, 3); box(e.x, e.y, FP.S.flags.shelf ? '#9aa0a8' : '#e0a100', .3, 2); }
         else box(e.x, e.y, open ? '#a7a08e' : '#e0a100', e.type === 'save' ? .08 : .2, 4);
       }
