@@ -11,13 +11,13 @@ FP.save = () => { if (FP.S) try { localStorage.setItem(FP.KEY, JSON.stringify(FP
 FP.load = () => { try { return FP.valid(JSON.parse(localStorage.getItem(FP.KEY))); } catch (e) { return null; } };
 FP.encode = s => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(s))));
 FP.decode = t => { try { return FP.valid(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0))))); } catch (e) { return null; } };
-FP.heal = () => FP.S.party.forEach(c => { const s = FP.Char.stats(c); c.hp = s.hp; c.mp = s.mp; });
+FP.heal = () => [...FP.S.party, ...FP.S.bench || []].forEach(c => { const s = FP.Char.stats(c); c.hp = s.hp; c.mp = s.mp; });
 
 FP.fade = async fn => { const f = FP.$('fade'); f.classList.add('on'); await FP.sleep(320); await fn(); f.classList.remove('on'); };
 
 FP.HUD = function () {
   const S = FP.S; if (!S || !FP.World.map) return;
-  FP.$('where').textContent = FP.World.map.name + (/ชั้น|หนังสือ/.test(FP.World.map.name) ? '' : ` · ชั้น ${FP.World.map.floor}`);
+  FP.$('where').textContent = FP.World.map.name + (/ชั้น|หนังสือ|ดาดฟ้า/.test(FP.World.map.name) ? '' : ` · ชั้น ${FP.World.map.floor}`);
   FP.$('goal').textContent = 'เป้าหมาย: ' + (g => typeof g === 'function' ? g() : g)(FP.GOALS.find(([f]) => !f || S.flags[f])[1]);
   const mb = FP.$('menuB'), pts = FP.Grow.any(); mb.classList.toggle('haspts', pts); mb.setAttribute('aria-label', pts ? 'เมนู มีแต้มอัปเกรดเหลือ' : 'เมนู');
   const n = FP.World.near, sl = FP.World.pl?.sleep, a = FP.$('act');
@@ -30,9 +30,9 @@ FP.HUD = function () {
 FP.startBattle = async function (group, opt = {}) {
   const S = FP.S; FP.Music.battle(group); FP.mode = 'battle'; FP.keys.clear(); FP.sfx('foe');
   const flash = FP.$('fade'); flash.classList.add('flash'); await FP.sleep(FP.calmMotion ? 50 : 420); flash.classList.remove('flash');
-  S.party.forEach(c => { if (c.hp <= 0) c.hp = 1; });
+  [...S.party, ...S.bench || []].forEach(c => { if (c.hp <= 0) c.hp = 1; });
   const view = new FP.BattleView(FP.World.map?.bg || 'bg_room', opt.tutorial);
-  const b = new FP.Battle({ party: opt.only ? S.party.filter(c => opt.only.includes(c.id)) : S.party, bond: opt.bond, tough: opt.tough, buaBack: opt.buaBack, forgot: S.flags.named ? [] : S.lib?.forgot || [], guest: S.flags.buaWith && !opt.buaBack ? 'bua' : null, group, bag: S.bag, used: S.used, dream: S.dream, tp: S.tp, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
+  const b = new FP.Battle({ party: opt.only ? S.party.filter(c => opt.only.includes(c.id)) : S.party, bench: opt.only || S.solo ? [] : S.bench || [], flat: opt.flat || (S.solo ? S.party[0].lv : 0), partner: FP.A4.partner(), fade: S.flags.act4 && !S.flags.cleared4, bond: opt.bond, tough: opt.tough, buaBack: opt.buaBack, forgot: S.flags.named ? [] : S.lib?.forgot || [], guest: S.flags.buaWith && !S.flags.act4 && !opt.buaBack ? 'bua' : null, group, bag: S.bag, used: S.used, dream: S.dream, tp: S.tp, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
   const r = await b.run(view);
   S.dream = r.dream; S.tp = r.tp; S.stats.fights++; S.stats.best = Math.max(S.stats.best, r.best);
   for (const l of r.log) {
@@ -44,19 +44,20 @@ FP.startBattle = async function (group, opt = {}) {
   view.close();
   if (opt.soft && !r.won) { FP.heal(); FP.mode = 'world'; return r; }
   if (!r.won && !r.fled) { await FP.gameOver(); return r; }
-  S.party.forEach(c => { if (c.hp <= 0) c.hp = 1; });
+  [...S.party, ...S.bench || []].forEach(c => { if (c.hp <= 0) c.hp = 1; });
   FP.mode = 'world'; return r;
 };
 FP.result = async function (b, r) {
   const S = FP.S, h = FP.h, w = FP.reward(b, r), ups = [];
   S.coins += w.coin; w.drops.forEach(d => S.bag[d] = (S.bag[d] || 0) + 1);
-  const lead = S.party[0].lv; let first = null;
+  const lead = Math.max(...S.party.map(c => c.lv)); let first = null;
   S.party.forEach(c => { const o = c.lv, n = FP.Char.gain(c, w.exp * FP.Char.share(c, lead)); if (n) { first ||= c.id; const sk = FP.Char.tree(c.fac).filter(s => s.lv > o && s.lv <= c.lv).map(s => s.name); ups.push(`${c.name} ขึ้นเป็น Lv ${c.lv}` + (sk.length ? ` เรียนท่าใหม่ได้: ${sk.join(', ')}` : '')); } });
+  (S.bench || []).forEach(c => FP.Char.gain(c, w.exp * .7 * FP.Char.share(c, lead))); // ตัวสำรองได้ EXP 70%
   FP.sfx('up'); FP.save();
   const go = await FP.UI.ask('ชนะแล้ว!', [
     h('div', { class: 'grade' }, h('b', {}, w.grade), h('span', {}, `ตอบถูก ${w.ok} จาก ${w.n} ข้อ`)),
     `EXP +${w.exp}` + (w.grade < 'C' ? ' (รวมโบนัสเกรด)' : '') + ` · เงิน +${w.coin} บาท`,
-    w.drops.length ? 'ได้ของ: ' + w.drops.map(d => FP.ITEMS[d].name).join(', ') : null, ...ups.map(u => h('p', { class: 'good' }, u)), ups.length ? `ได้แต้มสเตตัส ${FP.GROW.pt} และแต้มสกิล ${FP.GROW.sp} ต่อเลเวล` : null,
+    w.drops.length ? 'ได้ของ: ' + w.drops.map(d => FP.ITEMS[d].name).join(', ') : null, ...ups.map(u => h('p', { class: 'good' }, u)), ups.length && S.flags.cleared && S.party.some(c => c.lv >= FP.Job.LV && !c.job) ? 'มีคนถึง Lv 10 แล้ว ขึ้นดาดฟ้าไปสอบเลื่อนขั้นได้' : null, ups.length ? `ได้แต้มสเตตัส ${FP.GROW.pt} และแต้มสกิล ${FP.GROW.sp} ต่อเลเวล` : null,
   ], ups.length ? ['อัปเกรดเลย', 'ไว้ทีหลัง'] : ['ไปต่อ']);
   if (ups.length && go === 0) await FP.Grow.open(first);
 };
@@ -73,7 +74,7 @@ FP.title = function () {
   const h = FP.h, sv = FP.load(), el = h('div', { class: 'title' });
   const go = f => () => { FP.sfx('tap'); f(); };
   el.append(FP.Art.el('ui_title', 'ภาพหน้าแรก'), h('div', { class: 'tbox' },
-    h('h1', {}, 'คาบสุดท้าย'), h('p', { class: 'sub' }, 'Final Period · ' + (sv?.flags.act3 ? 'ด่าน 3: ห้องสมุดที่ไม่มีใครยืม' : sv?.flags.act2 ? 'ด่าน 2: งานโรงเรียนที่ไม่มีวันจบ' : 'ด่าน 1: อาคาร 1')),
+    h('h1', {}, 'คาบสุดท้าย'), h('p', { class: 'sub' }, 'Final Period · ' + (sv?.flags.act4 ? 'ด่าน 4: คนที่วิ่งกลับไปไม่ทัน' : sv?.flags.act3 ? 'ด่าน 3: ห้องสมุดที่ไม่มีใครยืม' : sv?.flags.act2 ? 'ด่าน 2: งานโรงเรียนที่ไม่มีวันจบ' : 'ด่าน 1: อาคาร 1')),
     h('p', {}, 'คุณหลับอยู่หลังห้อง ตอนที่มอนสเตอร์จับทุกคนไป ตอบคำถามให้ไวกว่าพวกมัน แล้วพาเพื่อนกลับมา'),
     sv ? h('button', { class: 'main', onclick: go(() => { FP.UI.pop(el); FP.resume(sv); }) }, `เล่นต่อ (${FP.MAPS[sv.map].name} Lv ${sv.party[0].lv} · ${(FP.EDU[sv.edu] || FP.EDU.sec).name})`) : null,
     h('button', { class: sv ? '' : 'main', onclick: go(async () => { if (sv && await FP.UI.ask('เริ่มใหม่', 'เซฟเดิมจะถูกแทนที่', ['เริ่มใหม่', 'ยกเลิก'], 1)) return; FP.newGame(el); }) }, 'เริ่มเกมใหม่'),

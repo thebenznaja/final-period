@@ -7,6 +7,7 @@ FP.MapArt = {
     room: { w: ['#8a6078', '#d99a80', '#c98672'], p: ['#9a5f58', '#6b3b4c'], g: ['rgba(255,190,120,.26)', 'rgba(90,40,120,.36)'], sun: 1 },
     hall: { w: ['#77648c', '#d3a59c', '#bd8d92'], p: ['#7f6488', '#54406a'], g: ['rgba(255,186,130,.24)', 'rgba(70,44,130,.36)'], sun: 1 },
     fest: { w: ['#140c34', '#3a2468', '#6b3a78'], p: ['#5c3158', '#2c1a40'], g: ['rgba(120,70,150,.3)', 'rgba(30,14,80,.62)'], sun: 0 },
+    roof: { w: ['#140c34', '#4a2f78', '#a85a82'], p: ['#5a4a78', '#2c1f48'], g: ['rgba(150,110,190,.22)', 'rgba(30,14,80,.5)'], sun: 0 },
     page: { w: ['#e9cf9f', '#f6e6c4', '#d9b98a'], p: ['#b98c62', '#8a5f4a'], g: ['rgba(255,240,200,.12)', 'rgba(120,70,90,.42)'], sun: 0 },
     big: { w: ['#4a2440', '#7c3b4c', '#6b3044'], p: ['#6d3340', '#43203a'], g: ['rgba(255,170,110,.14)', 'rgba(50,18,90,.5)'], sun: 0 },
   },
@@ -87,7 +88,7 @@ FP.MapArt = {
     const F = this.furniture(id, m);
 
     /* พื้น */
-    const fl = A({ room: 'tile_floor_room', hall: 'tile_floor_hall', fest: 'tile_floor_hall', big: 'tile_floor_big' }[m.theme]);
+    const fl = A({ room: 'tile_floor_room', hall: 'tile_floor_hall', roof: 'tile_floor_hall', fest: 'tile_floor_hall', big: 'tile_floor_big' }[m.theme]);
     if (fl) for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) c.drawImage(fl, x, y, 3.01, 3.01); else if (m.theme === 'page') { R(0, 0, W, H, '#f3e0b8'); for (let y = 1.6; y < H; y += .5) R(.2, y, W - .4, .02, 'rgba(110,130,170,.35)'); R(2.2, 1, .03, H, 'rgba(210,80,90,.4)'); for (let i = 0; i < W * 2; i++) { const a = Math.abs(Math.sin(i * 91.7)) * W, b = 1 + Math.abs(Math.cos(i * 53.3)) * H; c.fillStyle = 'rgba(70,50,90,.16)'; c.beginPath(); c.ellipse(a, b, .05 + i % 4 * .04, .03 + i % 3 * .03, i, 0, 7); c.fill(); } }
     else R(0, 0, W, H, '#a3868f');
     R(0, 1, W, H, lin(0, 1, 0, H, ...LK.g)); R(0, 1, W, 1.1, lin(0, 1, 0, 2.1, 'rgba(40,12,60,.5)', 'rgba(40,12,60,0)'));
@@ -96,7 +97,7 @@ FP.MapArt = {
     const used = new Array(W).fill(false); used[0] = used[W - 1] = true; doors.forEach(d => { for (let k = -1; k < 2; k++) used[d.x + k] = true; });
     let b0 = -1, b1 = -1; [...m.rows[1]].forEach((ch, x) => { if (ch === 'B') { if (b0 < 0) b0 = x; b1 = x + 1; } if ('BKL'.includes(ch) || (m.ents[ch]?.type === 'shelf')) used[x] = true; });
     if (b0 > 0) for (let x = b0 - 1; x <= b1; x++) used[x] = true;
-    const wins = [], notes = []; if (!['big', 'fest', 'page'].includes(m.theme)) for (let x = 0; x < W;) { if (used[x]) { x++; continue; } let n = 0; while (x + n < W && !used[x + n]) n++; if (n >= 2) { const k = Math.max(1, Math.floor(n / (m.theme === 'hall' ? 2.9 : 2.6))); for (let i = 0; i < k; i++) (m.theme === 'hall' && i % 3 === 1 ? notes : wins).push(x + n * (i + .5) / k); } x += n; }
+    const wins = [], notes = []; if (!['big', 'fest', 'page', 'roof'].includes(m.theme)) for (let x = 0; x < W;) { if (used[x]) { x++; continue; } let n = 0; while (x + n < W && !used[x + n]) n++; if (n >= 2) { const k = Math.max(1, Math.floor(n / (m.theme === 'hall' ? 2.9 : 2.6))); for (let i = 0; i < k; i++) (m.theme === 'hall' && i % 3 === 1 ? notes : wins).push(x + n * (i + .5) / k); } x += n; }
 
     /* แดดลงพื้น + เงาทอดของทุกชิ้น วาดเล็กแล้วขยาย ขอบจะนุ่มเอง */
     if (LK.sun && !m.night) {
@@ -111,7 +112,7 @@ FP.MapArt = {
 
     /* ผนังหลัง */
     R(0, -U, W, U + 1, lin(0, -U, 0, .5, ...wc)); R(0, .42, W, .58, lin(0, .42, 0, 1, ...pc)); for (let x = .5; x < W; x += .5) R(x, .46, .03, .5, 'rgba(50,16,50,.3)'); R(0, .37, W, .07, lin(0, .37, 0, .44, '#ffdcae', '#c98f66')); R(0, .92, W, .08, '#4a2540'); R(0, -U, W, .3, lin(0, -U, 0, -U + .3, 'rgba(30,10,50,.6)', 'rgba(30,10,50,0)'));
-    if (m.theme === 'fest') this.nightSky(c, W, U, doors); if (m.theme === 'page') this.inkHills(c, W, U);
+    if (m.theme === 'fest' || m.theme === 'roof') this.nightSky(c, W, U, m.theme === 'roof'); if (m.theme === 'page') this.inkHills(c, W, U);
     const O = '#5b3340';
     const win = x => { const w = 1.72, h = 1.42, X = x - w / 2, Y = -1.18, i = A('tile_window'); R(X - .09, Y - .09, w + .18, h + .18, O); R(X - .06, Y - .06, w + .12, h + .12, '#9a6048'); if (i) for (let k = 0; k < 2; k++) c.drawImage(i, X + k * w / 2, Y, w / 2, h); else R(X, Y, w, h, '#ffb27a'); R(X - .14, Y + h + .06, w + .28, .09, '#f0c08c'); R(X - .14, Y + h + .13, w + .28, .035, O); const g = c.createRadialGradient(x, Y + .7, 0, x, Y + .7, 1.7); g.addColorStop(0, 'rgba(255,190,120,.4)'); g.addColorStop(1, 'rgba(255,160,90,0)'); c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(x - 1.7, -U, 3.4, U + .95); c.restore(); };
     wins.forEach(win);
@@ -152,7 +153,7 @@ FP.MapArt = {
       if (V) { R(x, y - .04, 1.005, .07, '#ffdcae'); R(x, y + .97, 1.005, .07, '#d9a27c'); } else { R(x - .04, y, .07, 1, '#ffdcae'); R(x + .97, y, .07, 1, '#d9a27c'); }
     }
 
-    if (m.night) { c.save(); c.globalCompositeOperation = 'multiply'; R(0, -U, W, H + U, m.theme === 'fest' ? 'rgba(176,150,225,.55)' : 'rgba(110,96,190,.72)'); c.restore(); this.lamps(c, W, H, U, m.theme === 'fest'); }
+    if (m.night) { c.save(); c.globalCompositeOperation = 'multiply'; R(0, -U, W, H + U, m.theme === 'fest' || m.theme === 'roof' ? 'rgba(176,150,225,.55)' : 'rgba(110,96,190,.72)'); c.restore(); this.lamps(c, W, H, U, m.theme === 'fest'); }
 
     /* ลำแสงทับตัวละคร วาดเล็กแล้วขยาย */
     const [o, e] = this.cv(W, H + U, 14); e.translate(0, U); const beam = (x, w, len, dx, col, y0 = -1) => { const g = e.createLinearGradient(0, y0, 0, y0 + len); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,150,90,0)'); e.fillStyle = g; e.beginPath(); e.moveTo(x, y0); e.lineTo(x + w, y0); e.lineTo(x + w + dx + .6, y0 + len); e.lineTo(x + dx, y0 + len); e.fill(); };
@@ -161,10 +162,12 @@ FP.MapArt = {
     e.setTransform(1, 0, 0, 1, 0, 0); return { v, o, F, W, H, U };
   },
   /* ฟ้ากลางคืน เงาอาคารเปิดไฟ และผ้าใบซุ้ม เหนือกำแพงหลังของแผนที่งานโรงเรียน */
-  nightSky(c, W, U, doors) {
+  nightSky(c, W, U, roof) {
+    if (roof) { const g = c.createLinearGradient(0, -U, 0, .9); g.addColorStop(0, '#1d1048'); g.addColorStop(.6, '#7a4488'); g.addColorStop(1, '#f0966a'); c.fillStyle = g; c.fillRect(0, -U, W, U + .9); }
     const rnd = (i, k) => Math.abs(Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1;
     c.fillStyle = '#fff'; for (let i = 0; i < W * 5; i++) { c.globalAlpha = .25 + rnd(i, 1) * .7; c.beginPath(); c.arc(rnd(i, 2) * W, -U + rnd(i, 3) * 1.1, .012 + rnd(i, 4) * .018, 0, 7); c.fill(); } c.globalAlpha = 1;
     for (let x = 0; x < W; x += 2.6) { const h = .75 + rnd(x, 5) * .55, w = 2.3; c.fillStyle = '#22143f'; c.fillRect(x, .3 - h, w, h + .1); for (let a = 0; a < 5; a++) for (let b = 0; b * .3 < h - .25; b++) { c.fillStyle = rnd(x + a, b) > .45 ? '#ffcf7a' : '#3b2560'; c.fillRect(x + .18 + a * .42, .42 - h + b * .3, .24, .16); } }
+    if (roof) { c.strokeStyle = 'rgba(225,230,255,.5)'; c.lineWidth = .025; for (let x = -1; x < W + 1; x += .28) { c.beginPath(); c.moveTo(x, -.35); c.lineTo(x + 1.1, .85); c.moveTo(x + 1.1, -.35); c.lineTo(x, .85); c.stroke(); } c.fillStyle = '#c9cfe8'; for (let x = .5; x < W; x += 2.5) c.fillRect(x, -.5, .08, 1.4); c.fillRect(0, -.42, W, .08); c.fillStyle = '#4b3b6b'; c.fillRect(0, .82, W, .2); return; }
     for (let x = 0; x < W; x += .5) { c.fillStyle = Math.round(x * 2) % 2 ? '#fbe6c8' : '#c9434f'; c.beginPath(); c.moveTo(x, .12); c.lineTo(x + .5, .12); c.lineTo(x + .5, .62); c.arc(x + .25, .62, .25, 0, Math.PI); c.fill(); } c.fillStyle = '#7a2a3c'; c.fillRect(0, .06, W, .08); c.fillStyle = 'rgba(30,10,50,.35)'; c.fillRect(0, .88, W, .14);
   },
   /* ภูเขาหมึกบนหน้ากระดาษ เป็นขอบฟ้าของโลกในหนังสือ */

@@ -131,7 +131,7 @@ FP.CHARS = {
 };
 
 /* การเติบโต: เลเวลขึ้นได้สเตตัสพื้นฐานเอง ส่วนที่เหลือผู้เล่นลงแต้มเอง */
-FP.GROW = { sp: 2, pt: 3, auto: .65, rank: 3, up: .2, step: { hp: 8, mp: 4, str: 1, mag: 1, def: 1, res: 1, wit: 1 } };
+FP.GROW = { cap: 20, sp: 2, pt: 3, auto: .65, rank: 3, up: .2, step: { hp: 8, mp: 4, str: 1, mag: 1, def: 1, res: 1, wit: 1 } };
 
 FP.Char = {
   make(id, name, fac, lv = 1) { // sk = ขั้นของสกิลที่เรียน  pt = แต้มสเตตัสที่ลง
@@ -147,21 +147,21 @@ FP.Char = {
   /* ---- แต้มสกิล ---- */
   tree(fac) { const f = FP.FACULTIES[fac], a = FP.ASSIST[fac]; return [{ lv: 1, core: 1, ...f.core }, { lv: 1, core: 1, ...a.core }, ...a.more.map(s => ({ lv: 2, ...s })), ...f.skills].sort((x, y) => x.lv - y.lv); },
   rank(c, s) { return Math.max(s.core ? 1 : 0, c.sk[s.id] || 0); },
-  max: s => s.do ? 1 : FP.GROW.rank,
+  max: (s, c) => s.do ? 1 : c?.job && !s.job ? FP.GROW.rank + 1 : FP.GROW.rank, // เลื่อนขั้นแล้ว ท่าเดิมไปได้อีกขั้น
   cost: (s, r) => r === 1 && s.summon ? 2 : 1, // แต้มที่ใช้เพื่อไปขั้น r
   spent(c) { return FP.Char.tree(c.fac).reduce((n, s) => { for (let r = s.core ? 2 : 1; r <= FP.Char.rank(c, s); r++) n += FP.Char.cost(s, r); return n; }, 0); },
-  sp: c => FP.GROW.sp * c.lv - FP.Char.spent(c),
+  sp: c => FP.GROW.sp * c.lv + (c.job ? FP.Job.SP : 0) - FP.Char.spent(c) - (FP.Burst?.spent(c) || 0),
   next(c, s) { // ขั้นถัดไป: {r, cost, lv, ok} หรือ null เมื่อเต็ม
-    const r = FP.Char.rank(c, s) + 1; if (r > FP.Char.max(s)) return null;
-    const cost = FP.Char.cost(s, r), lv = s.lv + r - 1; return { r, cost, lv, ok: c.lv >= lv && FP.Char.sp(c) >= cost };
+    const r = FP.Char.rank(c, s) + 1; if (r > FP.Char.max(s, c)) return null;
+    const cost = FP.Char.cost(s, r), lv = s.lv + r - 1, lock = FP.Job.lock(c, s); return { r, cost, lv, lock, ok: !lock && c.lv >= lv && FP.Char.sp(c) >= cost };
   },
   learn(c, s) { const n = FP.Char.next(c, s); if (!n?.ok || !FP.Char.tree(c.fac).some(x => x.id === s.id)) return false; c.sk[s.id] = n.r; return true; },
   /* ขั้นสูงขึ้น = แรงขึ้นขั้นละ 20%  ท่าที่ไม่มีตัวเลขความแรงใช้สมาธิลดลงแทน */
-  scaled: s => !!(s.pow || s.shield || s.burn || s.team?.shield),
+  scaled: s => !!(s.combo || s.pow || s.shield || s.burn || s.team?.shield),
   at(s, r) {
     if (r < 2) return { ...s, rank: r }; const up = FP.GROW.up * (r - 1), m = 1 + up, o = { ...s, rank: r };
     if (!FP.Char.scaled(s)) { o.mp = Math.round(s.mp * (1 - up)); return o; }
-    if (s.pow) o.pow = s.pow * m; if (s.shield) o.shield = s.shield * m; if (s.burn) o.burn = { ...s.burn, pow: s.burn.pow * m }; if (s.team?.shield) o.team = { ...s.team, shield: s.team.shield * m };
+    if (s.pow) o.pow = s.pow * m; if (s.combo) o.combo = s.combo * m; if (s.mend) o.mend = s.mend * m; if (s.shield) o.shield = s.shield * m; if (s.burn) o.burn = { ...s.burn, pow: s.burn.pow * m }; if (s.team?.shield) o.team = { ...s.team, shield: s.team.shield * m };
     return o;
   },
   known: c => FP.Char.tree(c.fac).filter(s => FP.Char.rank(c, s)).map(s => FP.Char.at(s, FP.Char.rank(c, s))),
@@ -173,23 +173,24 @@ FP.Char = {
     if (FP.Char.pts(c) < 1 || !(k in FP.STATS)) return false; c.pt[k] = (c.pt[k] || 0) + 1;
     if (k === 'mp' || (k === 'hp' && c.hp > 0)) c[k] += FP.GROW.step[k]; return true;
   },
-  reset(c) { c.sk = {}; c.pt = {}; FP.Char.clamp(c); },
+  reset(c) { c.sk = {}; c.pt = {}; if (c.bu) c.bu = { long: 0, fast: 0, end: 0 }; FP.Char.clamp(c); },
   clamp(c) { const s = FP.Char.stats(c); c.hp = Math.min(c.hp, s.hp); c.mp = Math.min(c.mp, s.mp); },
   /* ลงแต้มที่เหลือให้: เน้นค่าโจมตีของคณะ สลับกับเลือดและเกราะ เรียนท่าใหม่ก่อนแล้วค่อยเพิ่มขั้น */
   auto(c) {
     const atk = FP.FACULTIES[c.fac].atk, P = [atk, 'hp', atk, 'def', 'mp', atk, 'res', 'hp', atk]; let n = Object.values(c.pt).reduce((a, x) => a + x, 0);
     while (FP.Char.pts(c) > 0) FP.Char.add(c, P[n++ % P.length]);
+    FP.Burst?.auto(c);
     for (;;) {
       const L = FP.Char.tree(c.fac).map(s => ({ s, n: FP.Char.next(c, s) })).filter(x => x.n?.ok); if (!L.length) return;
-      const v = ({ s, n }) => (n.r === 1 ? 20 : 0) + s.lv * 2 + (s.k === 'phys' || s.k === 'mag' ? 3 : 0) + (s.summon ? 6 : 0) - n.r;
+      const v = ({ s, n }) => (n.r === 1 ? 20 : 0) + s.lv * 2 + (s.k === 'phys' || s.k === 'mag' ? 3 : 0) + (s.summon ? 6 : 0) + (s.job ? 8 : 0) - n.r;
       FP.Char.learn(c, L.sort((a, b) => v(b) - v(a))[0].s);
     }
   },
   /* ตรวจเซฟ และแปลงเซฟรุ่นที่ยังเลือกสาย: สกิลที่เคยใช้ได้ยังอยู่ แต้มที่เหลือให้ลงเอง */
   fix(c) {
     if (!c.sk) { const n = c.fac && { pe: 'pe', arts: 'ar', sci: 'sc', med: 'md', eng: 'en', music: 'mu' }[c.fac], own = c.line ? [4, 5, 6, 8] : [1, 2, 3, 7]; c.sk = {}; c.pt = {}; for (const s of FP.Char.tree(c.fac)) if (s.lv <= c.lv && (own.some(i => s.id === n + i) || s.id === 'as_' + c.fac + (c.line ? 1 : 0))) c.sk[s.id] = 1; delete c.line; }
-    c.pt ||= {}; const T = FP.Char.tree(c.fac), bad = Object.entries(c.sk).some(([id, r]) => { const s = T.find(x => x.id === id); return !s || !(r >= 1 && r <= FP.Char.max(s)) || c.lv < s.lv + r - 1; });
-    if (bad || FP.Char.sp(c) < 0) c.sk = {}; if (FP.Char.pts(c) < 0 || Object.entries(c.pt).some(([k, n]) => !(k in FP.STATS) || !(n >= 0))) c.pt = {};
+    c.pt ||= {}; FP.Burst?.fix(c); const T = FP.Char.tree(c.fac), bad = Object.entries(c.sk).some(([id, r]) => { const s = T.find(x => x.id === id); return !s || !(r >= 1 && r <= FP.Char.max(s, c)) || s.job && !c.job || c.lv < s.lv + r - 1; });
+    if (bad || FP.Char.sp(c) < 0) { c.sk = {}; if (c.bu) c.bu = { long: 0, fast: 0, end: 0 }; } if (FP.Char.pts(c) < 0 || Object.entries(c.pt).some(([k, n]) => !(k in FP.STATS) || !(n >= 0))) c.pt = {};
     FP.Char.clamp(c); return c;
   },
   need: lv => Math.round(30 * lv ** 1.4),
@@ -197,7 +198,7 @@ FP.Char = {
   share: (c, lead) => lead - c.lv >= 3 ? 2.5 : lead > c.lv ? 1.6 : 1,
   gain(c, exp) { // คืนจำนวนเลเวลที่ขึ้น
     let up = 0; c.exp += Math.round(exp);
-    while (c.exp >= FP.Char.need(c.lv) && c.lv < 15) {
+    while (c.exp >= FP.Char.need(c.lv) && c.lv < FP.GROW.cap) {
       const a = FP.Char.stats(c); c.exp -= FP.Char.need(c.lv); c.lv++; up++;
       const b = FP.Char.stats(c);
       if (c.hp > 0) c.hp += b.hp - a.hp;
