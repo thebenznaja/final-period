@@ -386,7 +386,7 @@ FP.Battle = class {
     const R = this.live(this.foes).filter(f => f.m.rival); if (this.foes.length < 2 || R.length < 2) return;
     this.rtp = Math.min(100, this.rtp + 34); if (this.rtp < 100) return;
     this.rtp = 0; const T = this.live(this.allies);
-    await this.v.fx({ t: 'act', u: R[0], s: { name: `รวมพลังห้องคิง ×${R.length}`, k: 'mag' }, T });
+    await this.v.fx({ t: 'act', u: R[0], s: { name: `รวมพลังห้องคิง ×${R.length}`, k: 'mag' }, T, crew: R.slice(0, 3) });
     for (const x of T) for (const f of R) if (x.hp > 0) await this.hit(f, x, { k: f.st.str > f.st.mag ? 'phys' : 'mag', pow: 1.05 / R.length, el: 'phys' });
     await this.v.fx({ t: 'end' });
   }
@@ -398,7 +398,7 @@ FP.Battle = class {
       if (this.round > 1) await this.crackBy(8);
       if (this.helper) {
         const low = this.live(this.allies).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0], n = Math.min(b.hp - 1, Math.round(b.mhp * .035));
-        await this.v.fx({ t: 'note', text: 'พิมพ์ดาว: "งานเลิกแล้ว ฉันเป็นคนจัด ฉันปิดเอง!"' });
+        await this.v.fx({ t: 'help', who: { id: 'pim', name: 'พิมพ์ดาว' }, text: FP.pick(['งานเลิกแล้ว ฉันปิดเอง!', 'ฉันจำทุกคนเอง!', 'คืนนี้ต้องจบ!']) });
         b.hp -= n; await this.v.fx({ t: 'dmg', u: b, n }); if (low) { low.shield = Math.max(low.shield, Math.round(low.mhp * .25)); await this.v.fx({ t: 'shield', u: low, n: low.shield }); }
       } else if (this.round % 3 === 0) {
         this.special = { kind: 'clap' };
