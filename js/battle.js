@@ -13,7 +13,7 @@ FP.DIFF = {
 
 FP.COUNTER = n => 1 + (n - 1) * .14; // ความแรงของการสวน: ทีมยิ่งใหญ่ศัตรูยิ่งสวนแรง ทีมเต็มจึงไม่ง่ายเกินไป
 /* ท่ารวมทีม: ใช้พลังทีมเต็ม 100 ทุกคนที่ยังสู้ไหวโจมตีพร้อมกัน */
-FP.TEAM = { gain: 9, streak: 4, name: n => n < 3 ? 'แท็กทีม' : 'AVENGERS รวมพลัง', id: (n, old) => (n < 3 ? 'tag' : 'av' + Math.min(4, n)) + (old ? '0' : ''), // ลงท้าย 0 = คัตซีนแบบดั้งเดิม
+FP.TEAM = { gain: 9, streak: 4, name: n => n < 3 ? 'แท็กทีม' : 'AVENGERS รวมพลัง', id: (n, old) => (n < 3 ? 'tag' : 'av' + Math.min(4, n)) + (old === 'sum' ? 's' : old ? '0' : ''), // 0 = คัตซีนแบบดั้งเดิม, s = ผสมท่าอัญเชิญ
   styles: n => [[false, n < 3 ? 'ดาวหางคู่' : n < 4 ? 'ผนึกสามเหลี่ยม' : 'กริ่งสุดท้าย', n < 3 ? 'ไล่ตีสลับกันกลางฟ้า' : n < 4 ? 'เรียกอาวุธคณะ แล้วขังในพีระมิด' : 'เรียกยักษ์สี่ตน แล้วกริ่งดังทั้งโลก'], [true, n < 3 ? 'กากบาทคู่' : 'พลังหลอมรวม', n < 3 ? 'ฟันไขว้ แล้วทิ้งลูกพลังคู่' : `${n} คนฟันคนละจังหวะ แล้วหลอมเป็นลูกพลังเดียว`]],
   pow: n => n < 3 ? 2.4 : 2 };
 FP.Battle = class {
@@ -225,7 +225,11 @@ FP.Battle = class {
   mates(u) { return [u, ...this.live(this.allies).filter(x => x !== u && !x.fx.sleep && !x.fx.absent)]; }
   teamSkill(u, old) { // null เมื่อเหลือคนเดียว
     const M = this.mates(u), n = M.length; if (n < 2) return null;
-    return { id: FP.TEAM.id(n, old), name: FP.TEAM.name(n), t: 'foes', k: 'team', members: M, desc: `${M.map(x => x.name).join(' × ')} โจมตีศัตรูทุกตัวพร้อมกัน` };
+    let sums, own; if (old === 'sum') { // ท่าอัญเชิญที่แต่ละคนเรียนไว้ คนเดียวกันไม่ออกมาซ้ำ
+      if (n < 4) return null; own = M.map(m => FP.Char.known(m.ref).filter(s => s.summon)); const seen = new Set(); sums = M.map(() => []);
+      for (let r = 0; r < 2; r++) own.forEach((L, i) => { const s = L.find(s => !seen.has(s.id)); if (s) { seen.add(s.id); sums[i].push(s.id); } }); if (!seen.size) return null;
+    }
+    return { ...(sums && { sums, els: own.map(L => L[0]?.el) }), id: FP.TEAM.id(n, old), name: FP.TEAM.name(n), t: 'foes', k: 'team', members: M, desc: `${M.map(x => x.name).join(' × ')} โจมตีศัตรูทุกตัวพร้อมกัน` };
   }
   targets(u, s, target) {
     const mine = u.side === 'ally' ? this.allies : this.foes, their = u.side === 'ally' ? this.foes : this.allies;
@@ -235,16 +239,33 @@ FP.Battle = class {
     if (s.t === 'self') return [u];
     return [target || u];
   }
+  /* ผลพิเศษของท่าอัญเชิญเมื่อผสมในท่ารวมทีม (ไม่รวมความเสียหาย) */
+  async blend(m, z, T) {
+    const pals = this.live(this.allies), mag = m.st.mag;
+    if (z.slow) { this.slow = Math.max(this.slow, z.slow); await this.v.fx({ t: 'note', text: 'ศัตรูคิดช้าลง' }); }
+    if (z.hint) { this.hint += z.hint; await this.v.fx({ t: 'note', text: `ตัดตัวเลือกผิดให้ ${z.hint} ข้อถัดไป` }); }
+    if (z.drain) await this.heal(m, mag * 1.5);
+    for (const x of z.t === 'allies' ? pals : T.filter(x => x.hp > 0)) {
+      if (z.k === 'heal') await this.heal(x, mag * z.pow * 1.2);
+      if (z.cleanse) FP.BAD.forEach(b => delete x.fx[b]);
+      for (const [name, n, p] of z.fx || []) await this.status(x, name, n, p);
+    }
+    if (z.team) for (const x of pals) {
+      if (z.team.shield) { x.shield = Math.max(x.shield || 0, Math.round(mag * z.team.shield * 2)); await this.v.fx({ t: 'shield', u: x, n: x.shield }); }
+      for (const [name, n, p] of z.team.fx || []) await this.status(x, name, n, p);
+    }
+  }
   async act(u, s, target) {
     const T = this.targets(u, s, target);
     await this.v.fx({ t: 'act', u, s, T });
     const by = s.by ? u.st[s.by] : u.st.mag;
     if (s.slow) { this.slow = Math.max(this.slow, s.slow); await this.v.fx({ t: 'note', text: 'ศัตรูคิดช้าลง' }); }
     if (s.hint) { this.hint += s.hint; await this.v.fx({ t: 'note', text: `ตัดตัวเลือกผิดให้ ${s.hint} ข้อถัดไป` }); }
-    if (s.members) for (const m of s.members) {
+    if (s.members) for (const [i, m] of s.members.entries()) {
       const f = FP.FACULTIES[m.ref.fac];
-      for (const x of T) if (x.hp > 0) await this.hit(m, x, { k: f.atk === 'str' ? 'phys' : 'mag', pow: FP.TEAM.pow(s.members.length), el: f.core.el || 'light' });
+      for (const x of T) if (x.hp > 0) await this.hit(m, x, { k: f.atk === 'str' ? 'phys' : 'mag', pow: FP.TEAM.pow(s.members.length), el: s.els?.[i] || f.core.el || 'light' });
     }
+    if (s.sums) for (const [i, m] of s.members.entries()) for (const id of s.sums[i]) await this.blend(m, FP.Char.known(m.ref).find(z => z.id === id), T);
     for (const x of T) {
       if (s.k === 'phys' || s.k === 'mag') {
         for (let i = 0; i < (s.hits || 1) && x.hp > 0; i++) await this.hit(u, x, s);
