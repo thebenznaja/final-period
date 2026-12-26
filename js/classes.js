@@ -39,7 +39,7 @@ FP.FACULTIES = {
       { id: 'ar10', lv: 4, name: 'พจนานุกรมปิดผนึก', mp: 9, t: 'foe', k: 'mag', pow: 1.75, el: 'word', fx: [['defDown', 3, 1]], desc: 'หนังสือยักษ์งับศัตรู 1 ตัว และลดเกราะ' },
       { id: 'ar3', lv: 5, name: 'ลิลิตอสนี', mp: 18, t: 'foes', k: 'mag', pow: 2.15, el: 'elec', desc: 'เวทสายฟ้าใส่ศัตรูทุกตัว' },
       { id: 'ar6', lv: 5, name: 'อักขระสะกด', mp: 15, t: 'foe', k: 'mag', pow: 2.4, el: 'word', fx: [['sleep', 1, .8]], desc: 'เสียหายหนัก และอาจทำให้หลับ' },
-      { id: 'ar7', lv: 5, mp: 24, summon: 1, name: 'อัญเชิญสุนทรภู่', t: 'foes', k: 'mag', pow: 2.5, el: 'water', desc: 'มังกรทะเลจากวรรณคดีถล่มศัตรูทุกตัว' },
+      { id: 'ar7', lv: 5, mp: 24, summon: 1, name: 'อัญเชิญสุนทรภู่', t: 'foes', k: 'mag', pow: 2.5, el: 'water', desc: 'มังกรกระดาษพ่นไฟใส่ศัตรูทุกตัว' },
       { id: 'ar8', lv: 5, mp: 24, summon: 1, name: 'อัญเชิญเชกสเปียร์', t: 'foes', k: 'mag', pow: 1.9, el: 'word', slow: 3, desc: 'โจมตีศัตรูทุกตัว และศัตรูคิดช้าลง 3 ข้อ' },
       { id: 'ar11', lv: 6, name: 'มหากาพย์ดาวตก', mp: 18, t: 'foes', k: 'mag', pow: 2.25, el: 'light', desc: 'ตัวอักษรร่วงจากฟ้าเป็นดาวตกใส่ศัตรูทุกตัว' },
     ],

@@ -7,6 +7,7 @@ FP.BattleView = class {
     this.msg = h('div', { class: 'bmsg', role: 'status' }); this.panel = h('div', { class: 'panel' });
     this.stage = h('div', { class: 'stage' }, h('div', { class: 'bgart' }, FP.Art.el(this.bg, 'ฉาก: ' + (FP.ART[this.bg]?.name || ''))), this.foes, this.team, this.msg);
     this.el = h('div', { class: 'battle' }, this.stage, this.panel);
+    for (const u of b.allies) for (const p in FP.POSE[u.id]) (this.pre ||= []).push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); for (const u of b.allies) this.pre.push(Object.assign(new Image(), { src: `assets/hurt_${u.id}.webp` })); for (const id of Object.keys(FP.RIVAL || {})) if (b.foes.some(f => f.id === id) || (id === 'pim' && b.foes[0].m.gimmick === 'smile')) for (const k of ['cast', 'hurt']) this.pre.push(Object.assign(new Image(), { src: `assets/${k}_${id}.webp` })); // เตรียมภาพทุกท่าไว้ก่อน
     for (const u of b.foes) this.foes.append(this.unit(u));
     for (const u of b.allies) this.team.append(this.unit(u));
     FP.UI.push(this.el, { key: e => this.key(e) });
@@ -15,7 +16,7 @@ FP.BattleView = class {
     const h = FP.h, foe = u.side === 'foe';
     const o = { u, hp: h('i'), mp: h('i'), num: h('span', { class: 'num' }), fx: h('div', { class: 'ufx' }), pop: h('div', { class: 'pops' }) };
     o.el = h('button', { class: 'unit' + (foe && u.m.boss ? ' boss' : ''), tabindex: -1, onclick: () => this.pick?.(u) },
-      h('div', { class: 'body' }, FP.Art.el(foe ? 'foe_' + u.id : 'unit_' + u.id, u.name), o.pop),
+      h('div', { class: 'body' }, foe ? FP.Art.el('foe_' + u.id, u.name) : o.img = FP.Art.pose(h('img', { class: 'art pose', draggable: 'false', alt: u.name }), u.id, 'idle'), o.pop),
       h('div', { class: 'info' }, h('div', { class: 'nm' }, h('b', {}, foe ? h('span', { class: 'lv' + (u.L > FP.S.party[0].lv + 1 ? ' hi' : '') }, 'Lv ' + u.L) : null, u.name), o.num),
         h('div', { class: 'brow' }, h('i', { class: 'ic ic-hp' }), h('div', { class: 'bar hp' }, o.hp)), foe ? null : h('div', { class: 'brow' }, h('i', { class: 'ic ic-mp' }), h('div', { class: 'bar mp' }, o.mp)),
         foe ? h('small', {}, `ถาม ${FP.EDU[this.b.edu].ask[u.m.boss ? 2 : u.m.lv]} · ` + (u.m.sub.length > 3 ? 'ทุกวิชา' : u.m.sub.map(s => FP.SUBJECTS[s].name).join(', '))) : null, o.fx));
@@ -25,8 +26,34 @@ FP.BattleView = class {
     const o = this.map.get(u);
     o.hp.style.width = u.hp / u.mhp * 100 + '%'; o.mp.style.width = u.mp / u.mmp * 100 + '%';
     o.num.textContent = u.side === 'ally' ? `${u.hp}/${u.mhp}` : Math.ceil(u.hp / u.mhp * 100) + '%';
-    o.fx.replaceChildren(...Object.keys(u.fx).map(k => FP.h('span', { class: FP.BAD.includes(k) || k === 'stun' ? 'bad' : '' }, FP.STATUS[k])), ...(u.shield ? [FP.h('span', {}, 'โล่ ' + u.shield)] : []));
+    o.fx.replaceChildren(...Object.keys(u.fx).map(k => FP.h('span', { class: FP.BAD.includes(k) || k === 'stun' ? 'bad' : '' }, FP.STATUS[k])), ...(u.shield ? [FP.h('span', {}, 'โล่ ' + u.shield)] : []), ...this.b.tags(u).map(t => FP.h('span', { class: 'tag2' }, t)));
     o.el.classList.toggle('ko', u.hp <= 0); o.el.classList.toggle('absent', !!u.fx.absent);
+    if (o.img && !o.busy) this.pose(u);
+  }
+  /* ท่าพักตามสภาพจริง: หมดสติ บาดเจ็บ หลับ ตั้งรับ   ส่ง p มาเพื่อเล่นท่าชั่วคราว แล้วเรียกเปล่า ๆ เพื่อกลับ */
+  /* ภาพตัดเข้าหน้าตอนเจ็บ: โดนหนัก ใกล้หมดเลือด หรือล้ม (ไม่เกินครั้งเดียวต่อหนึ่งท่า)  ทีมห้องคิงก็มี */
+  hurtLine(e) {
+    const u = e.u, low = u.mhp * .3, V = FP.RIVAL?.[u.id]; if ((u.side !== 'ally' && !V) || !e.n || this.hurtDone) return '';
+    const n = u.hp <= 0 ? 2 : u.hp < low && u.hp + e.n >= low ? 1 : e.n >= u.mhp * .25 ? 0 : -1;
+    return n < 0 ? '' : (V ? V.hurt : ['โดนเต็ม ๆ!', 'แย่แล้ว เลือดใกล้หมด!', 'ไม่ไหวแล้ว...'])[n];
+  }
+  hurt(u, line) { this.hurtDone = true; this.cutin(u, 'hurt', line, u.side === 'foe' ? 'right' : ''); }
+  /* แถบหน้าตัวละคร: kind = hurt | cast   cls = right (แถบขวา) หรือ row0–row2 (ซ้อนกันตอนรวมพลัง) */
+  cutin(u, kind, line, cls = '', ms = 1000) {
+    const h = FP.h; if (!/^row[12]/.test(cls)) this.el.querySelectorAll('.hurtcut').forEach(x => x.remove());
+    const el = h('div', { class: `hurtcut ${kind} ${cls}`, 'data-who': u.id, style: `--c:${FP.RIVAL?.[u.id]?.color || ''}`, 'aria-hidden': 'true' }, h('img', { src: `assets/${kind}_${u.id}.webp`, alt: '', draggable: 'false' }), h('p', {}, h('b', {}, u.name), line));
+    this.el.querySelector('.stage').append(el); setTimeout(() => el.remove(), ms);
+  }
+  /* ทีมห้องคิงใช้ท่า: ตัดเข้าหน้าครั้งแรกของแต่ละท่า (ตั้งคัตซีนเป็น "เต็มทุกครั้ง" จะเห็นทุกครั้ง) */
+  async rivalCast(e) {
+    if (FP.Set.fx === 'off') return;
+    if (e.crew) { FP.sfx('up'); e.crew.forEach((u, i) => this.cutin(u, 'cast', i ? '' : 'รวมพลัง!', 'row' + i, 1500)); await FP.wait(1300); return; }
+    const k = e.u.id + e.s.name, seen = this.castSeen ||= new Set(); if (!FP.RIVAL?.[e.u.id] || (seen.has(k) && FP.Set.fx !== 'full')) return;
+    seen.add(k); FP.sfx('up'); this.cutin(e.u, 'cast', e.s.name); await FP.wait(850);
+  }
+  pose(u, p) {
+    const o = this.map.get(u); if (!o?.img) return; o.busy = !!p; p ||= u.hp <= 0 ? 'ko' : u.fx.sleep || u.fx.stun ? 'kneel' : u.fx.guard || u.guard ? 'charge' : u.hp < u.mhp * .3 ? 'weak' : 'idle';
+    if (o.img.dataset.pose === p) return; FP.Art.pose(o.img, u.id, p); o.el.classList.remove('swap'); void o.el.offsetWidth; o.el.classList.add('swap'); o.el.classList.toggle('lunge', p === 'strike');
   }
   syncAll() { for (const u of this.map.keys()) this.sync(u); }
   say(t) { this.msg.textContent = t; this.msg.classList.toggle('on', !!t); }
@@ -42,7 +69,7 @@ FP.BattleView = class {
 
   async start(b) {
     this.mount(b); FP.sfx('foe'); FP.SkillFx.warm(this);
-    this.say(b.boss ? `${b.foes[0].name} ปรากฏตัว!` : 'มอนสเตอร์บุก!');
+    this.say(b.boss ? `${b.foes[0].name} ปรากฏตัว!` : b.foes[0].m.rival ? 'ศึกชิงตอบ!' : 'มอนสเตอร์บุก!');
     if (this.tutorial) await FP.UI.ask('วิธีสู้กับคำถาม', [
       '1. แต่ละคนในทีมตอบคำถามของตัวเอง ใครตอบถูก คนนั้นได้โจมตี',
       '2. ตอบผิดหรือหมดเวลา ศัตรูจะได้ตอบแทน ถ้ามันตอบถูก คนนั้นโดนสวน ถ้ามันตอบผิด เราได้ตอบอีกครั้ง',
@@ -66,7 +93,7 @@ FP.BattleView = class {
       const fill = h('i'), bar = h('div', { class: 'timer' + (steal ? ' steal' : '') }, fill);
       const draw = () => {
         const T = b.tools(q), K = b.turn;
-        this.opts = q.choices.map((c, i) => h('button', { class: 'opt' + (q.sure === i ? ' right' : ''), disabled: q.out.includes(i), onclick: () => end({ type: 'answer', i }) }, h('b', {}, 'กขคง'[i]), h('span', {}, c), q.poll?.[i] != null && !q.out.includes(i) ? h('em', {}, q.poll[i] + '%') : null, h('kbd', {}, String(i + 1))));
+        this.opts = q.choices.map((c, i) => h('button', { class: 'opt' + (q.sure === i ? ' right' : ''), disabled: q.out.includes(i), onclick: () => end({ type: 'answer', i }) }, h('b', {}, 'กขคง'[i]), h('span', {}, q.veil === i && t < 4 ? '??? หน้ากากปิดอยู่' : c), q.poll?.[i] != null && !q.out.includes(i) ? h('em', {}, q.poll[i] + '%') : null, h('kbd', {}, String(i + 1))));
         const use = n => { if (b.useTool(n, q)) { FP.sfx('tap'); draw(); } };
         const as = b.assists(q).map((a, i) => h('button', { class: 'assist', disabled: !a.on, 'aria-label': `${a.s.name} ${a.s.short} ใช้สมาธิ ${a.s.mp}`, onclick: () => end({ type: 'assist', id: a.s.id }) },
           h('strong', {}, h('kbd', {}, String(5 + i)), h('span', {}, a.s.name), h('i', { class: 'ic ic-mp' }), h('b', {}, String(a.s.mp))), h('small', {}, a.wait ? `ใช้ได้อีกใน ${a.wait} รอบ` : a.s.short))), k0 = 5 + as.length;
@@ -85,6 +112,7 @@ FP.BattleView = class {
       const loop = now => {
         if (fin) return;
         if (prev && FP.UI.top?.el === this.el) t += Math.min(.1, (now - prev) / 1000); prev = now;
+        if (q.veil != null && t >= 4) { const o = this.opts[q.veil].querySelector('span'); if (o.textContent !== q.choices[q.veil]) o.textContent = q.choices[q.veil]; }
         if (time !== Infinity) { fill.style.width = Math.min(100, t / time * 100) + '%'; bar.classList.toggle('late', t / time > .75); if (t >= time) return end({ type: 'timeout' }); }
         raf = requestAnimationFrame(loop);
       };
@@ -146,11 +174,15 @@ FP.BattleView = class {
         show(`เลือด ${u.hp}/${u.mhp} · สมาธิ ${u.mp}/${u.mmp}`, [
           btn('โจมตี', 'ไม่เสียสมาธิ', () => pickFor('foe', target => ({ type: 'attack', target }), root), false, L !== 'skill'),
           btn('สกิล', 'ใช้สมาธิ', skills, false, L === 'skill'),
-          b.allies.length > 1 ? btn(ts ? ts.name : 'แท็กทีม', !ts ? 'ต้องมีเพื่อนที่ยังสู้ไหว' : b.tp >= 100 ? `${ts.members.length} คนโจมตีศัตรูทุกตัวพร้อมกัน` : `พลังทีม ${b.tp}% ตอบถูกเพื่อเพิ่ม`, () => end({ type: 'team' }), !ts || b.tp < 100, false, 'team', b.tp) : null,
+          b.allies.length > 1 ? btn(ts ? ts.name : 'แท็กทีม', !ts ? 'ต้องมีเพื่อนที่ยังสู้ไหว' : b.tp >= 100 ? `${ts.members.length} คนโจมตีศัตรูทุกตัวพร้อมกัน` : `พลังทีม ${b.tp}% ตอบถูกเพื่อเพิ่ม`, () => FP.Set.fx === 'off' && !b.teamSkill(u, 'sum') ? end({ type: 'team' }) : styles(ts), !ts || b.tp < 100, false, 'team', b.tp) : null,
           btn('ไอเทม', 'ใช้ของในกระเป๋า', items, !Object.keys(FP.ITEMS).some(k => FP.ITEMS[k].t !== 'quiz' && b.bag[k] > 0)),
           btn('ตั้งรับ', 'เจ็บครึ่งเดียวถึงตาหน้า สมาธิ +5', () => end({ type: 'guard' })),
           b.boss || b.noFlee ? null : btn('หนี', 'ออกจากการต่อสู้', () => end({ type: 'flee' })),
         ].filter(Boolean));
+      };
+      const styles = ts => {
+        const L = FP.TEAM.styles(ts.members.length), sm = b.teamSkill(u, 'sum'); L.push(['sum', 'ตำนานรวมพลัง', sm ? `อัญเชิญ ${sm.sums.flat().map(id => FP.SKFX[id].summon.name).join(', ')} พร้อมกัน ได้ผลพิเศษของทุกท่า` : 'ต้องมีคนอัปท่าอัญเชิญ (Lv 5) อย่างน้อย 1 คน', !sm]);
+        show('เลือกท่ารวมพลัง', L.map(([old, name, sub, no]) => btn(name, sub, () => { FP.S.teamOld = old; end({ type: 'team', old }); }, !!no, (FP.S.teamOld || false) === old, 'style' + (old === 'sum' ? ' wide' : ''))), root);
       };
       const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(s.name + (s.rank > 1 ? ` ขั้น ${s.rank}` : ''), `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || (s.t === 'dead' && !anyDead), i === 1)), root);
       const items = () => show('เลือกไอเทม', Object.entries(FP.ITEMS).filter(([k, it]) => it.t !== 'quiz' && b.bag[k] > 0).map(([k, it]) => btn(`${it.name} ×${b.bag[k]}`, it.desc, () => pickFor(it.t, target => ({ type: 'item', item: k, target }), items), it.t === 'dead' && !anyDead)), root);
@@ -167,18 +199,20 @@ FP.BattleView = class {
     /* สกิลของเรา: เก็บผลไว้ก่อน แล้วเล่นคัตซีนรวดเดียว */
     if (e.t === 'act' && e.u.side === 'ally' && FP.SkillFx.on(e.s)) { this.rec = { e, ev: [], hp: e.u.hp }; if (o) o.el.classList.add('acting'); this.say(`${e.u.name}: ${e.s.name}`); return; }
     if (this.rec && e.t !== 'end') { if (e.t === 'dmg') this.weak(e, this.rec.e.s.burn?.el || this.rec.e.s.el); this.rec.ev.push(e); return; }
-    if (this.rec) { const r = this.rec; this.rec = null; if (await FP.SkillFx.play(this, r)) { this.syncAll(); await FP.wait(260); } else { this.act = r.e; this.syncAll(); for (const x of r.ev) await this.fx(x); } }
+    if (this.rec) { const r = this.rec; this.rec = null; if (await FP.SkillFx.play(this, r)) { this.syncAll();
+      const sum = new Map(); for (const x of r.ev) if (x.t === 'dmg' && FP.RIVAL?.[x.u.id]) sum.set(x.u, (sum.get(x.u) || 0) + x.n); // หลังคัตซีนสกิล โชว์คนที่เจ็บหนักสุดคนเดียว
+      this.hurtDone = false; const top = [...sum].map(([u, n]) => ({ u, n })).sort((x, y) => x.u.hp / x.u.mhp - y.u.hp / y.u.mhp).find(x => this.hurtLine(x)); if (top) { this.hurt(top.u, this.hurtLine(top)); await FP.wait(900); } else await FP.wait(260); } else { this.act = r.e; this.syncAll(); for (const x of r.ev) await this.fx(x); } }
     if (e.t === 'act') {
-      this.act = e; this.say(`${e.u.name}: ${e.s.name}`); o.el.classList.add('acting');
+      this.act = e; this.hurtDone = false; this.say(`${e.u.name}: ${e.s.name}`); o.el.classList.add('acting'); if (e.u.side === 'foe') await this.rivalCast(e);
       if (e.u.side === 'ally') this.panel.replaceChildren(FP.h('p', { class: 'turn' }, `${e.u.name} ใช้ ${e.s.name}`));
-      this.syncAll(); await FP.wait(480);
+      this.syncAll(); if (e.u.side === 'ally') this.pose(e.u, !e.s.k || e.s.k === 'phys' ? 'wind' : 'charge'); await FP.wait(480); if (e.u.side === 'ally') this.pose(e.u, !e.s.k || e.s.k === 'phys' ? 'strike' : 'cast');
     }
-    if (e.t === 'end') { this.syncAll(); await FP.wait(260); for (const x of this.map.values()) x.el.classList.remove('acting'); this.say(''); }
+    if (e.t === 'end') { this.syncAll(); await FP.wait(260); for (const x of this.map.values()) { x.el.classList.remove('acting'); this.pose(x.u); } this.say(''); }
     if (e.t === 'dmg') {
       this.pop(e.u, e.n ? String(e.n) : 'กันได้', 'd' + (e.crit ? ' crit' : ''));
       if (e.weak === 1) { this.pop(e.u, 'แพ้ทาง!', 'w'); this.weak(e, this.act?.s.el); }
       if (e.weak === -1) this.pop(e.u, 'ต้านทาน', 'r');
-      FP.sfx(e.u.side === 'foe' ? 'hit' : 'hurt'); o.el.classList.remove('hit'); void o.el.offsetWidth; o.el.classList.add('hit'); await FP.wait(330);
+      FP.sfx(e.u.side === 'foe' ? 'hit' : 'hurt'); o.el.classList.remove('hit'); void o.el.offsetWidth; o.el.classList.add('hit'); if (e.n && e.u.side === 'ally') this.pose(e.u, 'hit'); const line = this.hurtLine(e); if (line) this.hurt(e.u, line); await FP.wait(line ? 900 : e.u.side === 'ally' ? 420 : 330); if (e.u.side === 'ally') this.pose(e.u, e.u.hp <= 0 ? 'kneel' : undefined);
     }
     if (e.t === 'heal' && e.n) { this.pop(e.u, '+' + e.n, 'h'); FP.sfx('heal'); await FP.wait(220); }
     if (e.t === 'mp') { this.pop(e.u, `สมาธิ ${e.n > 0 ? '+' : ''}${e.n}`, 'h'); await FP.wait(220); }
@@ -188,13 +222,15 @@ FP.BattleView = class {
     if (e.t === 'miss') { this.pop(e.u, 'ไม่ติด', 'r'); await FP.wait(180); }
     if (e.t === 'guard') { this.pop(e.u, 'ตั้งรับ', 'h'); await FP.wait(250); }
     if (e.t === 'skip') { this.say(`${e.u.name} หลับอยู่`); await FP.wait(700); this.say(''); }
-    if (e.t === 'ko') { await FP.wait(320); }
+    if (e.t === 'ko') { await FP.wait(320); this.pose(e.u); }
+    if (e.t === 'help') { this.cutin(e.who, 'cast', e.text, '', 1500); await FP.wait(1350); }
     if (e.t === 'note') { this.say(e.text); await FP.wait(1100); this.say(''); }
     if (e.t === 'flee') { this.say('หนีออกมาได้'); await FP.wait(600); }
   }
   async special(b, title, text) { FP.sfx('crash'); await FP.UI.ask(title, text, ['รับทราบ']); }
   async phase(b, p) {
-    FP.sfx('crash');
+    FP.sfx('crash'); this.syncAll();
+    if (b.bossUnit?.m.gimmick === 'smile') return void await FP.UI.ask(p === 2 ? 'หน้ากากเริ่มร้าว' : 'หน้ากากแตก', p === 2 ? 'รอยยิ้มแยกออกเป็นสองซีก โคมไฟหรี่ลงครึ่งหนึ่ง พิธีกรหันไปเรียกเพื่อนของเราทีละคน ใครที่เราคุยจนเข้าใจกันจะไม่ลังเล' : 'หลังหน้ากากไม่มีหน้า มีแค่เสียงเด็กคนหนึ่งพูดซ้ำว่าอย่าเพิ่งกลับ มันรับความเสียหายเต็มแรงแล้ว และพิมพ์ดาวก้าวขึ้นมายืนข้างเรา', ['สู้ต่อ']);
     await FP.UI.ask(p === 2 ? 'ห้ามลอก!' : 'สิบนาทีสุดท้าย', p === 2 ? 'ผู้คุมสอบเดินลงจากเวที เวลาตอบสั้นลง และถามเพื่อนหรือใช้ยางลบไม่ได้ แต่สกิลช่วยตอบของแต่ละคนยังใช้ได้' : 'หน้าปัดนาฬิกาเริ่มร้าว ถามเพื่อนและใช้ยางลบได้อีกครั้ง แต่มันจะเก็บข้อสอบเป็นระยะ', ['สู้ต่อ']);
   }
   close() { FP.UI.pop(this.el); }

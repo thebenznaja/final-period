@@ -96,13 +96,13 @@ FP.Menu = {
     const h = FP.h, st = FP.S.stats;
     return h('div', { class: 'report' }, Object.entries(FP.SUBJECTS).filter(([k]) => st.sub[k]).map(([k, s]) => { const [ok, n] = st.sub[k]; return h('div', {}, h('span', {}, s.name), FP.UI.bar('st', ok, n, s.name), h('b', {}, `${ok}/${n}`)); }));
   },
-  ending() {
+  ending(ch = 1) {
     const S = FP.S, h = FP.h, st = S.stats, all = Object.values(st.sub).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]), m = Math.round(S.time / 60);
-    const el = h('div', { class: 'page', role: 'dialog', 'aria-label': 'จบด่าน 1' });
+    const el = h('div', { class: 'page', role: 'dialog', 'aria-label': 'จบด่าน ' + ch });
     const out = f => { FP.UI.pop(el); f(); };
-    el.append(h('header', {}, h('h2', {}, 'จบด่าน 1: อาคาร 1'), h('p', {}, `ตอบถูก ${all[0]} จาก ${all[1]} ข้อ · ถูกติดกันสูงสุด ${st.best} ข้อ · สู้ ${st.fights} ครั้ง · เวลาสำรวจ ${m} นาที · ทีม ${S.party.length} คน`)),
-      this.report(), h('p', {}, 'อีกอาคารหนึ่งที่ไม่มีใครจำได้ และชื่อที่ไม่เคยอยู่ในใบ รออยู่ในด่าน 2'),
-      h('footer', {}, h('button', { class: 'main', onclick: () => out(() => { FP.World.enter('hallBig', 'a'); FP.HUD(); }) }, 'สำรวจอาคารต่อ'), h('button', { onclick: () => out(FP.title) }, 'กลับหน้าแรก')));
+    el.append(h('header', {}, h('h2', {}, ch === 1 ? 'จบด่าน 1: อาคาร 1' : 'จบด่าน 2: อาคาร 5'), h('p', {}, `ตอบถูก ${all[0]} จาก ${all[1]} ข้อ · ถูกติดกันสูงสุด ${st.best} ข้อ · สู้ ${st.fights} ครั้ง · เวลาสำรวจ ${m} นาที · ทีม ${S.party.length} คน`)),
+      this.report(), h('p', {}, ch === 1 ? 'มีเสียงดนตรีลอยมาจากอาคาร 5 ทั้งที่ไม่ควรมีใครอยู่ที่นั่น' : 'ได้รับสายสะพายห้องคิงจากพิมพ์ดาว ใส่ได้ในเมนู · อาคาร 6 ที่ไม่มีในแผนที่ ยังรอคำตอบอยู่'),
+      h('footer', {}, ch === 1 ? h('button', { class: 'main', onclick: () => out(() => FP.toAct2()) }, 'ไปด่าน 2: งานโรงเรียน') : null, h('button', { onclick: () => out(() => { FP.World.enter(ch === 1 ? 'hallBig' : 'fstage', 'a'); FP.HUD(); }) }, 'สำรวจอาคารต่อ'), h('button', { onclick: () => out(FP.title) }, 'กลับหน้าแรก')));
     FP.UI.push(el);
   },
 };

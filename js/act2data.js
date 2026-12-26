@@ -1,0 +1,228 @@
+/* ข้อมูลด่าน 2 — อาคาร 5 งานโรงเรียนที่ไม่มีวันจบ: ศัตรู แผนที่ และรหัสภาพ (บทพูดอยู่ใน act2.js) */
+Object.assign(FP.MONSTERS, {
+  syrup: {
+    name: 'สไลม์น้ำแข็งไส', act: 2, trait: 'cold', at: 9, lv: 2, sub: ['health', 'sci'], iq: .48, weak: ['fire'], res: ['water', 'phys'],
+    st: { hp: 440, str: 26, mag: 38, def: 18, res: 12 }, exp: 54, coin: 30, drop: [['tea', .4]],
+    acts: [{ name: 'น้ำแดงสาด', w: 3, k: 'mag', pow: 1 }, { name: 'ปวดสมองจี๊ด', w: 2, k: 'mag', pow: .7, mpBurn: 8 }, { name: 'เติมน้ำแข็ง', w: 1, k: 'heal', pow: .9 }],
+    desc: 'สไลม์หมึกที่ตกลงไปในถังน้ำแดง ตัวแดงใส บนหัวเป็นกองน้ำแข็งไส ปักช้อนกับร่มกระดาษ',
+  },
+  karaoke: {
+    name: 'ลำโพงคาราโอเกะ', act: 2, at: 9, lv: 3, sub: ['art', 'it', 'eng'], iq: .55, weak: ['water'], res: ['sound'],
+    st: { hp: 480, str: 28, mag: 40, def: 16, res: 14 }, exp: 60, coin: 34, drop: [['eraser', .3]],
+    acts: [{ name: 'ท่อนฮุกเสียงหลง', w: 3, k: 'mag', pow: .68, all: true }, { name: 'ไมค์หอน', w: 2, k: 'mag', pow: 1.1, fx: [['defDown', 2, .5]] }],
+    desc: 'ลำโพงเสียงตามสายที่ได้งานใหม่ กรวยทองระยิบ ติดไฟเวทีรอบตัว ผูกโบแดง ถือไมค์ด้วยสายไฟ',
+  },
+  dancer: {
+    name: 'โครงกระดูกรำวง', act: 2, at: 10, lv: 2, sub: ['health', 'social'], iq: .52, weak: ['light', 'sound'], res: ['water'],
+    st: { hp: 520, str: 38, mag: 24, def: 15, res: 14 }, exp: 62, coin: 34, drop: [['balm', .25]],
+    acts: [{ name: 'รำวงมาตรฐาน', w: 3, k: 'phys', pow: 1.05 }, { name: 'ชวนเพื่อนรำ', w: 2, k: 'heal', pow: 1.6 }, { name: 'หมุนรอบวง', w: 2, k: 'phys', pow: .65, all: true }],
+    desc: 'โครงกระดูกห้องแล็บที่แอบมาเที่ยวงาน ใส่เสื้อกั๊กชมพูทอง คล้องพวงมาลัย ทัดดอกไม้ ตั้งวงรำ',
+  },
+  claw: {
+    name: 'ตู้คีบจอมงก', act: 2, trait: 'steal', at: 10, lv: 3, sub: ['math', 'it', 'gen'], iq: .56, weak: ['elec'], res: ['phys'],
+    st: { hp: 600, str: 42, mag: 16, def: 22, res: 10 }, exp: 70, coin: 60, drop: [['eraser', .4]],
+    acts: [{ name: 'คีบแล้วปล่อย', w: 3, k: 'phys', pow: 1.1, steal: 15 }, { name: 'ปิดฝาตู้', w: 1, k: 'buff', self: true, fx: [['defUp', 2, 1]] }, { name: 'เกือบได้แล้วเชียว', w: 2, k: 'phys', pow: .9, mpBurn: 6 }],
+    desc: 'ตู้คีบตุ๊กตาสีชมพู มีตาเดียวหลังกระจก มือคีบเหล็กโผล่จากหลังคา ช่องรับของเป็นปากมีเขี้ยว',
+  },
+  plush: {
+    name: 'ตุ๊กตาที่ไม่มีใครเลือก', act: 2, at: 9, lv: 2, sub: ['thai', 'gen'], iq: .5, weak: ['fire', 'word'], res: ['sound'],
+    st: { hp: 540, str: 35, mag: 22, def: 12, res: 18 }, exp: 58, coin: 30, drop: [['bread', .4]],
+    acts: [{ name: 'กอดแน่นไป', w: 3, k: 'phys', pow: 1.1 }, { name: 'พาฉันกลับบ้านนะ', w: 2, k: 'mag', pow: .6, fx: [['sleep', 1, .4]] }, { name: 'นุ่นฟุ้ง', w: 1, k: 'phys', pow: .55, all: true, fx: [['atkDown', 2, .4]] }],
+    desc: 'ตุ๊กตาหมีรางวัลปะชุน ตากระดุมห้อยข้างหนึ่ง นุ่นทะลัก ติดโบรางวัลที่หน้าอก อ้าแขนขอกอด',
+  },
+  mask: {
+    name: 'หน้ากากสามหน้า', act: 2, trait: 'hide', at: 9, lv: 3, sub: ['art', 'thai'], iq: .55, weak: ['light'], res: ['word'],
+    st: { hp: 500, str: 33, mag: 40, def: 15, res: 16 }, exp: 60, coin: 32, drop: [['tea', .3]],
+    acts: [{ name: 'หัวเราะใส่', w: 3, k: 'mag', pow: 1 }, { name: 'ร้องไห้ใส่ทุกคน', w: 2, k: 'mag', pow: .65, all: true }, { name: 'โกรธแทน', w: 1, k: 'phys', pow: 1.1, fx: [['defDown', 2, .6]] }],
+    desc: 'หน้ากากงานวัดสามหน้า หัวเราะ ร้องไห้ และโกรธ ผูกติดกันด้วยริบบิ้นแดงและกระพรวน',
+  },
+  lantern: {
+    name: 'โคมไฟหิวแสง', act: 2, trait: 'rush', at: 9, lv: 3, sub: ['sci', 'social', 'gen'], iq: .53, weak: ['water'], res: ['fire'],
+    st: { hp: 470, str: 36, mag: 38, def: 14, res: 14 }, exp: 58, coin: 32, drop: [['bread', .35]],
+    acts: [{ name: 'เลียด้วยไฟ', w: 3, k: 'mag', pow: 1.05 }, { name: 'งับ', w: 2, k: 'phys', pow: 1.05 }, { name: 'ควันโคม', w: 1, k: 'mag', pow: .6, all: true, fx: [['poison', 2, .4]] }],
+    desc: 'โคมกระดาษแดงมีตาดวงเดียว ปากกว้าง ลิ้นเป็นเปลวไฟ',
+  },
+  kong: {
+    name: 'ก้องภพ', act: 2, rival: 'pe', at: 9, lv: 2, sub: ['health', 'gen'], iq: .5, weak: ['word', 'elec'], res: ['phys'],
+    st: { hp: 500, str: 39, mag: 14, def: 16, res: 11 }, exp: 75, coin: 60, drop: [['balm', 1]],
+    acts: [{ name: 'หมัดชุดห้องคิง', w: 3, k: 'phys', pow: 1 }, { name: 'ลูกเตะเปิดงาน', w: 2, k: 'phys', pow: 1.2 }, { name: 'ฮึดสู้', w: 1, k: 'buff', fx: [['atkUp', 2, 1]], self: true }],
+    desc: 'กัปตันทีมมวยของห้องคิง ร่าเริง ผ้าคาดหัวแดง ชอบคนที่กล้าสู้',
+  },
+  than: {
+    name: 'ธันวา', act: 2, rival: 'sci', at: 10, lv: 3, sub: ['sci', 'math'], iq: .56, weak: ['phys', 'sound'], res: ['elec'],
+    st: { hp: 470, str: 16, mag: 41, def: 11, res: 17 }, exp: 80, coin: 60, drop: [['tea', 1]],
+    acts: [{ name: 'ขวดเย็นจัด', w: 3, k: 'mag', pow: 1.05 }, { name: 'สารกัดเกราะ', w: 2, k: 'mag', pow: .8, fx: [['defDown', 2, .8]] }, { name: 'ก๊าซหลับ', w: 1, k: 'mag', pow: .5, fx: [['sleep', 1, .35]] }],
+    desc: 'มันสมองของห้องคิง แว่นกรอบเงิน เสื้อกาวน์ พูดน้อยและพูดตรง',
+  },
+  wa: {
+    name: 'ลูกหว้า', act: 2, rival: 'music', at: 10, lv: 3, sub: ['art', 'eng'], iq: .52, weak: ['fire', 'phys'], res: ['sound'],
+    st: { hp: 520, str: 14, mag: 38, def: 12, res: 16 }, exp: 80, coin: 60, drop: [['tea', 1]],
+    acts: [{ name: 'โน้ตสุดท้าย', w: 3, k: 'mag', pow: 1 }, { name: 'เพลงกล่อม', w: 1, k: 'mag', pow: .45, fx: [['sleep', 1, .4]] }, { name: 'ทำนองเดิมซ้ำ ๆ', w: 2, k: 'heal', pow: 1.2 }],
+    desc: 'นักไวโอลินของห้องคิง หูฟังชมพู พูดเหมือนกำลังฝันอยู่',
+  },
+  pim: {
+    name: 'พิมพ์ดาว', act: 2, rival: 'arts', at: 11, lv: 3, sub: ['thai', 'eng', 'social'], iq: .6, weak: ['fire'], res: ['word'],
+    st: { hp: 620, str: 18, mag: 42, def: 14, res: 18 }, exp: 130, coin: 120, drop: [],
+    acts: [{ name: 'กลอนตัดใจ', w: 3, k: 'mag', pow: 1.05 }, { name: 'พัดดาวตก', w: 2, k: 'mag', pow: .7, all: true }, { name: 'บทปลอบเพื่อน', w: 1, k: 'heal', pow: 1.3 }],
+    desc: 'หัวหน้าห้องคิง กิ๊บรูปดาว สายสะพายทอง ฉลาด หยิ่ง และกลัวการบอกลา',
+  },
+  emcee: {
+    name: 'พิธีกรหน้ากากยิ้ม', act: 2, at: 12, boss: true, lv: 3, sub: ['art', 'gen', 'thai', 'eng', 'social', 'sci', 'health', 'it', 'math'], iq: .53, weak: ['light', 'sound'], res: [],
+    st: { hp: 4400, str: 46, mag: 48, def: 15, res: 16 }, exp: 480, coin: 400, drop: [], gimmick: 'smile',
+    acts: [{ name: 'เชิญยิ้มค่ะเชิญยิ้มครับ', w: 3, k: 'mag', pow: 1 }, { name: 'ไม้เท้าไมโครโฟน', w: 2, k: 'phys', pow: 1.15 }, { name: 'พลุเต็มฟ้า', w: 2, k: 'mag', pow: .7, all: true }, { name: 'อีกเพลงนะ', w: 1, k: 'mag', pow: .5, all: true, mpBurn: 5 }],
+    desc: 'พิธีกรร่างสูงในสูทหางยาวแดงทองประดับโคมจิ๋ว สวมหน้ากากขาวยิ้มกว้างที่มีรอยร้าว ถือไม้เท้าหัวไมโครโฟน',
+  },
+});
+
+Object.assign(FP.MAPS, {
+  fgate: {
+    name: 'ประตูงานโรงเรียน', lv: 9, floor: 1, theme: 'fest', night: 1, bg: 'bg_fest',
+    rows: [
+      '#####r############',
+      '#P..............P#',
+      '#.....x....v.....#',
+      '#................#',
+      '#................b',
+      '#..s.........w...#',
+      '#P......u.......P#',
+      '##################',
+    ],
+    ents: {
+      r: { type: 'sign', name: 'สะพานกลับอาคาร 1', scene: 'toB1' },
+      b: { type: 'door', to: 'falley', at: 'g', side: 'right', label: 'ตรอกซุ้มเกม' },
+      s: { type: 'save', name: 'โต๊ะลงทะเบียน' },
+      x: { type: 'sign', name: 'ป้ายกำหนดการ', text: ['กำหนดการงานโรงเรียน: 18:00 เปิดงาน · 19:00 ดนตรี · 20:00 พลุ · 21:00 ปิดงาน', 'บรรทัด "ปิดงาน" ถูกขีดฆ่าด้วยปากกาแดงซ้ำ ๆ จนกระดาษเกือบขาด'] },
+      v: { type: 'npc', who: 'guest', name: 'รุ่นพี่ขายน้ำ', scene: 'guest1' },
+      w: { type: 'npc', who: 'guest', name: 'น้องพวงมาลัย', small: 1, scene: 'guest2' },
+      u: { type: 'chest', item: 'balm', n: 1 },
+    },
+  },
+  falley: {
+    name: 'ตรอกซุ้มเกม', lv: 9, floor: 1, theme: 'fest', night: 1, bg: 'bg_fest',
+    rows: [
+      '######a########d######',
+      '#P..................P#',
+      '#...q.....w....e.....#',
+      '#....................#',
+      'g....................c',
+      '#......f......h...k..#',
+      '#.s..........z.......#',
+      '#P..................P#',
+      '######################',
+    ],
+    ents: {
+      g: { type: 'door', to: 'fgate', at: 'b', side: 'left', label: 'ประตูงาน' },
+      a: { type: 'door', to: 'fart', at: 'a', side: 'up', label: 'ห้องศิลปะ' },
+      d: { type: 'door', to: 'fmusic', at: 'a', side: 'up', label: 'ห้องดนตรี' },
+      c: { type: 'door', to: 'fcourt', at: 'a', side: 'right', label: 'ลานโคมไฟ', need: 'duelKong', lock: 'kong' },
+      q: { type: 'sign', name: 'ซุ้มปาลูกโป่ง', scene: 'boothPop' },
+      w: { type: 'sign', name: 'ซุ้มบันไดใจกล้า', scene: 'boothLadder' },
+      e: { type: 'sign', name: 'ซุ้มจับคู่ความจำ', scene: 'boothPairs' },
+      z: { type: 'sign', name: 'ซุ้มแลกของรางวัล', scene: 'boothPrize' },
+      s: { type: 'save', name: 'ม้านั่งใต้โคม' },
+      k: { type: 'npc', who: 'kong', name: 'ก้องภพ', scene: 'kong', unless: 'duelKong' },
+      f: { type: 'foe', group: ['lantern', 'syrup'], roam: 1 },
+      h: { type: 'foe', group: ['karaoke', 'plush'], roam: 1 },
+    },
+  },
+  fcourt: {
+    name: 'ลานโคมไฟ', lv: 10, floor: 1, theme: 'fest', night: 1, bg: 'bg_fest',
+    rows: [
+      '####################',
+      '#P................P#',
+      '#...r.....m.....k..#',
+      '#..................#',
+      '#........f.........#',
+      'a..................b',
+      '#............h.....#',
+      '#....s........u....#',
+      '#P................P#',
+      '####################',
+    ],
+    ents: {
+      a: { type: 'door', to: 'falley', at: 'c', side: 'left', label: 'ตรอกซุ้มเกม', need: 'friendsBack', lock: 'friendsWait' },
+      b: { type: 'door', to: 'fstage', at: 'a', side: 'right', label: 'เวทีใหญ่', need: 'kingReady', lock: 'stageLock' },
+      r: { type: 'sign', name: 'ซุ้มเก้าอี้ว่าง', scene: 'talkRice', unless: 'backRice' },
+      m: { type: 'sign', name: 'ซุ้มเพื่อนร่วมคลื่น', scene: 'talkMai', unless: 'backMai' },
+      k: { type: 'sign', name: 'ซุ้มชู้ตไม่มีพลาด', scene: 'talkKhun', unless: 'backKhun' },
+      s: { type: 'save', name: 'เสื่อใต้โคมไฟ' },
+      u: { type: 'chest', equip: 'charm' },
+      f: { type: 'foe', group: ['claw', 'plush'], roam: 1, need: 'friendsBack' },
+      h: { type: 'foe', group: ['dancer', 'syrup', 'mask'], roam: 1, need: 'friendsBack' },
+    },
+  },
+  fart: {
+    name: 'ห้องศิลปะ', lv: 10, floor: 2, theme: 'room', night: 1, bg: 'bg_room',
+    rows: [
+      '###############',
+      '#.KKK.....KKK.#',
+      '#.............#',
+      '#..T...h...T..#',
+      '#.............#',
+      '#......t......#',
+      '#..T.......T..#',
+      '#.u.........m.#',
+      '#######a#######',
+    ],
+    ents: {
+      a: { type: 'door', to: 'falley', at: 'a', side: 'down' },
+      h: { type: 'sign', name: 'ภาพถ่ายหมู่เก่า', scene: 'photo' },
+      t: { type: 'npc', who: 'than', name: 'ธันวา', scene: 'than', unless: 'duelThan' },
+      u: { type: 'chest', item: 'eraser', n: 2 },
+      m: { type: 'foe', group: ['mask', 'claw'], guard: 1 },
+    },
+  },
+  fmusic: {
+    name: 'ห้องดนตรี', lv: 10, floor: 2, theme: 'room', night: 1, bg: 'bg_room',
+    rows: [
+      '###############',
+      '#..BBBBBBBBB..#',
+      '#.............#',
+      '#..D...w...D..#',
+      '#.............#',
+      '#..D.......D..#',
+      '#.............#',
+      '#.f.........u.#',
+      '#######a#######',
+    ],
+    ents: {
+      a: { type: 'door', to: 'falley', at: 'd', side: 'down' },
+      w: { type: 'npc', who: 'wa', name: 'ลูกหว้า', scene: 'wa', unless: 'duelWa' },
+      u: { type: 'chest', item: 'tea', n: 2 },
+      f: { type: 'foe', group: ['dancer', 'karaoke'], guard: 1 },
+    },
+  },
+  fstage: {
+    name: 'เวทีใหญ่', lv: 11, floor: 1, theme: 'big', bg: 'bg_fest',
+    rows: [
+      '####################',
+      '#GGGGGGGGkGGGGGGGGG#',
+      '#GGGGGGGGGGGGGGGGGG#',
+      '#..................#',
+      '#111111111111111111#',
+      '#..................#',
+      '#...s..........u...#',
+      '#..................#',
+      '#########a##########',
+    ],
+    ents: {
+      a: { type: 'door', to: 'fcourt', at: 'b', side: 'down' },
+      k: { type: 'npc', who: 'emcee', name: 'พิธีกร', scene: 'emcee', unless: 'cleared2', reach: 2 },
+      s: { type: 'save', name: 'เก้าอี้แถวหน้า' },
+      u: { type: 'chest', item: 'balm', n: 2 },
+      1: { type: 'trigger', scene: 'emcee', once: 'cleared2' },
+    },
+  },
+});
+
+FP.EQUIPS.charm = { name: 'พวงกุญแจโคมจิ๋ว', price: 0, st: { mag: 4, str: 4, mp: 10 }, desc: 'พละ +4 เวท +4 สมาธิ +10' };
+FP.EQUIPS.sash = { name: 'สายสะพายห้องคิง', price: 0, st: { hp: 24, wit: 6, res: 4 }, desc: 'เลือด +24 ไหวพริบ +6 จิต +4' };
+/* ลูกเล่นตอนถามของศัตรูในงาน */
+FP.TRAITS = { rush: 'คำถามรีบ', hide: 'ปิดตัวเลือก', steal: 'ขโมยเงิน', cold: 'สมาธิแข็ง' };
+/* หน้าตอนร่ายเวทและตอนเจ็บของทีมห้องคิง: hurt = [โดนหนัก, เลือดใกล้หมด, ล้ม] */
+FP.RIVAL = {
+  kong: { color: '#b3261e', hurt: ['ฮ่า! แรงดีนี่!', 'ยังไหว... ยังไหว!', 'สนุก... มากเลย'] },
+  than: { color: '#0b6f8c', hurt: ['ผิดจากที่คำนวณ', 'ตัวแปรนี้... ไม่มีในสมการ', 'ยอมรับ... ผลลัพธ์'] },
+  wa: { color: '#a63a78', hurt: ['เสียงเพี้ยนหมดเลย', 'ท่อนนี้... เจ็บจัง', 'เพลง... จบแล้วเหรอ'] },
+  pim: { color: '#94680c', hurt: ['แค่นี้เองเหรอ!', 'ฉันแพ้ไม่ได้!', 'ยังไม่อยาก... บอกลา'] },
+};
