@@ -17,7 +17,8 @@ FP.toAct5 = async function () {
 {
 const A = FP.A4, V = FP.A5, me = () => FP.CAST.hero.name, read = L => async s => { for (const t of L) await s.narr(t.replaceAll('{hero}', me())); };
 const bridge4 = FP.SCENES.bridge;
-const wish = async (s, n, text) => { const w = V.s.wish, f = FP.S.flags; if (w[n]) return; w[n] = 1; s.sfx('up'); await s.narr(text); if (w[1] && w[2] && w[3]) { f.wish3 = 1; s.sfx('crash'); await s.narr('คำขอทั้งสามข้อกลับคืนมาแล้ว เสียงโซ่ที่บันไดหล่นลงพื้น'); } FP.heal(); FP.save(); FP.HUD(); };
+const near = m => { const P = FP.MAPS[m].rows, y = P.findIndex((r, i) => i && r.includes('a')); FP.S.respawn = { map: m, x: P[y].indexOf('a'), y: y - 1 }; }; // แพ้แล้วกลับมาเริ่มใกล้จุดที่ค้างไว้
+const wish = async (s, n, text) => { const w = V.s.wish, f = FP.S.flags; if (w[n]) return; w[n] = 1; s.sfx('up'); await s.narr(text); if (w[1] && w[2] && w[3]) { f.wish3 = 1; near('yhall'); s.sfx('crash'); await s.narr('คำขอทั้งสามข้อกลับคืนมาแล้ว เสียงโซ่ที่บันไดหล่นลงพื้น'); } FP.heal(); FP.save(); FP.HUD(); };
 const talk = (id, fn) => async s => {
   if (V.s.talk[id]) return s.say(id, { rice: 'ไปปลุกครูกันเถอะ', mai: 'ผมพร้อมครับ กลัวด้วย พร้อมด้วยครับ', khun: 'ยืนหน้าสุดให้เอง', bua: 'จดไว้แล้วนะ ทุกคำเลย' }[id]);
   await fn(s); V.s.talk[id] = 1; const c = A.get(id); if (c && FP.Burst.has(c)) c.bg = 100; s.sfx('up'); await s.narr(`${FP.CAST[id].name}จะจำบทสนทนานี้ไว้ในศึกสุดท้าย`);
@@ -86,9 +87,9 @@ Object.assign(FP.SCENES, {
   async a5count(s) {
     const S = FP.S, f = S.flags; if (f.beatCount) return; const un = !!A.s.uncle;
     if (!f.seenCount) { await s.cg('cg_32'); await s.narr('สุดทางเดินมีชายชุดสูทเทายืนหันหลัง เมื่อหันมา ตรงที่ควรเป็นหน้ามีแต่ใบรายชื่อเปล่า'); await s.say('count', 'ขานชื่อก่อนปิดอาคาร หนึ่ง... สอง... สาม... ครบ'); await s.say('bua', 'เรามีห้าคนค่ะ'); await s.say('count', 'ในใบมีสาม ที่เหลือไม่มีอยู่จริง');
-      if (un) { await s.say('uncle', 'ฉันก็เคยพูดแบบนั้น'); await s.narr('ลุงชมก้าวออกมาข้างหน้า ยืนประจันกับตัวเองในชุดสูท'); await s.say('uncle', 'แล้วฉันก็ต้องกวาดทางเดินอยู่สิบปี กว่าจะเข้าใจว่านับผิดตรงไหน'); } else await s.say('rice', 'ลุงชมเลิกเป็นคนแบบนี้ไปแล้ว แกยังค้างอยู่คนเดียว'); f.seenCount = 1; FP.save(); }
+      if (un) { await s.say('uncle', 'ฉันก็เคยพูดแบบนั้น'); await s.narr('ลุงชมก้าวออกมาข้างหน้า ยืนประจันกับตัวเองในชุดสูท'); await s.say('uncle', 'แล้วฉันก็ต้องกวาดทางเดินอยู่สิบปี กว่าจะเข้าใจว่านับผิดตรงไหน'); } else await s.say('rice', 'ลุงชมเลิกเป็นคนแบบนี้ไปแล้ว แกยังค้างอยู่คนเดียว'); f.seenCount = 1; near('yhall2'); FP.save(); }
     await s.narr('ตอบถูก = ถูกนับว่ามีตัวตน คนที่ยังไม่ถูกนับจะโจมตีได้เบา นับครบทุกคนเมื่อไร ใบรายชื่อจะขาด'); FP.heal(); await s.fight(['count'], { uncle: un });
-    f.beatCount = 1; await s.narr('ใบรายชื่อปลิวหลุดจากหน้า ข้างหลังเป็นหน้าลุงชมตอนหนุ่มกว่านี้ กำลังร้องไห้'); if (un) { await s.say('uncle', 'กลับบ้านได้แล้ว ฉันเฝ้าต่อเอง'); await s.narr('ชายชุดสูทพยักหน้า แล้วถอดพวงกุญแจวางลงบนมือลุงชม'); } else await s.narr('เขาถอดพวงกุญแจวางลงบนพื้น แล้วหายไปในแสงบ่าย'); FP.heal(); FP.save(); FP.HUD();
+    f.beatCount = 1; near('yrest'); await s.narr('ใบรายชื่อปลิวหลุดจากหน้า ข้างหลังเป็นหน้าลุงชมตอนหนุ่มกว่านี้ กำลังร้องไห้'); if (un) { await s.say('uncle', 'กลับบ้านได้แล้ว ฉันเฝ้าต่อเอง'); await s.narr('ชายชุดสูทพยักหน้า แล้วถอดพวงกุญแจวางลงบนมือลุงชม'); } else await s.narr('เขาถอดพวงกุญแจวางลงบนพื้น แล้วหายไปในแสงบ่าย'); FP.heal(); FP.save(); FP.HUD();
   },
 
   /* ---------- 4. ห้องพักครู: จุดพักก่อนจบ ---------- */

@@ -19,4 +19,7 @@ for n in list(made):
     if n.startswith('foe_'): i = Image.open(f'{A}/{n}.webp'); i.thumbnail((170, 170), Image.LANCZOS); i.save(f'{A}/m{n}.webp', quality=86); made.append('m' + n)
 i = Image.open(f'{A}/pose_rice_charge.webp').convert('RGBA').transpose(Image.FLIP_LEFT_RIGHT); i.save(f'{A}/foe_ricefoe.webp', quality=88, method=5); made.append('foe_ricefoe')
 Image.open(f'{A}/foe_proctor.webp').save(f'{A}/foe_exam6.webp', quality=86, method=5); made.append('foe_exam6')
+if not src('map_teacher'):  # ครูแพรฟุบที่โต๊ะหลังห้อง
+    t = Image.open(f'{A}/port_teacher.webp').convert('RGBA'); t = t.crop(t.getbbox()); t = t.crop((0, 0, t.width, int(t.height * .62))); t.thumbnail((112, 128), Image.LANCZOS); d = Image.open(f'{A}/tile_desk.webp').convert('RGBA'); d = d.crop(d.getbbox()); d.thumbnail((170, 170), Image.LANCZOS)
+    c = Image.new('RGBA', (180, 256)); c.alpha_composite(t, ((180 - t.width) // 2, 256 - d.height - t.height + 46)); c.alpha_composite(d, ((180 - d.width) // 2, 256 - d.height)); c.save(f'{A}/map_teacher.webp', quality=88); made.append('map_teacher')
 p = f'{R}/js/artready.js'; s = open(p).read().split('\n/* ตัวแทน */')[0].rstrip(); open(p, 'w').write(s + '\n/* ตัวแทน */ Object.assign(FP.ART_READY, ' + json.dumps({n: n + '.webp' for n in made}) + ');\n'); print('ตัวแทน', len(made), ' '.join(made))

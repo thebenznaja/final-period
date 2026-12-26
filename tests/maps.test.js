@@ -10,6 +10,7 @@ for (const id in FP.MAPS) {
   for (const c in m.ents) {
     const e = m.ents[c]; if (!find(c)) { fail(`${id} ents ${c} ไม่มีบนแผนที่`); continue; }
     if (e.type === 'door') { const t = FP.MAPS[e.to]; if (!t || t.ents[e.at]?.to !== id && t.ents[e.at]?.type !== 'save') fail(`${id}.${c} ประตูไม่จับคู่`); }
+    if (e.type === 'door') { const [dx, dy] = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[e.side] || [0, 0], [x, y] = find(c), t = m.rows[y + dy]?.[x + dx]; if (!t || t === '#') fail(`${id}.${c} ประตูหันผิดด้าน (${e.side})`); }
     for (const k of ['scene', 'lock']) if (e[k] && /^[a-zA-Z0-9]+$/.test(e[k]) && !FP.SCENES[e[k]]) fail(`${id}.${c} ไม่มีฉาก ${e[k]}`);
     (e.group || []).forEach(g => FP.MONSTERS[g] || fail('มอนสเตอร์ ' + g));
     if (e.item && !FP.ITEMS[e.item] || e.equip && !FP.EQUIPS[e.equip]) fail('ของ ' + c);

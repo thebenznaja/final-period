@@ -205,3 +205,12 @@ h1 { font-size: clamp(46px, 9vw, 68px); line-height: 1.3; text-shadow: 0 4px 0 #
 .cmd.burst { grid-column: 1 / -1; background: linear-gradient(90deg, #b3452f var(--v, 100%), var(--lift) var(--v, 100%)); border-color: #ffd166; } .cmd.burst:disabled { opacity: .8; } .cmd.burst:not(:disabled) { background: linear-gradient(100deg, #ff6f4d, #ffd166); color: var(--ink); } .cmd.burst.on { background: linear-gradient(100deg, #ffd166, #fff3c4); }
 .foot.rapid { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .foot.rapid span { display: flex; gap: 8px; } .foot.rapid i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #ffd166; } .foot.rapid i.ok { background: #ffd166; } .foot.rapid i.no { background: #6a4560; border-color: #a77; } .foot.rapid i.now { box-shadow: 0 0 8px #ffd166; }
 .gburst { border-left: 4px solid var(--bc); padding-left: 12px; }
+
+/* ทีมห้าคน: แถบเลือดบนแผนที่และการ์ดในศึกต้องพอดีจอแคบ ป้ายสถานะไม่ดันการ์ดทับตัว */
+#mini { flex-wrap: nowrap; } #mini div { flex: 0 1 66px; min-width: 0; } #mini .bar { width: 100%; min-width: 0; }
+.team.five .info span[class] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 620px) {
+  #mini:has(> :nth-child(5)) { gap: 5px; } #mini:has(> :nth-child(5)) div { flex: 1 1 0; width: 0; }
+  .team.five { gap: 2px; } .team.five .info { padding: 2px 4px 4px; font-size: 12px; min-width: 0; } .team.five .nm { flex-wrap: nowrap; flex-direction: column; gap: 0; min-width: 0; } .team.five .nm > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .team.five .num { font-size: 12px; } .team.five .info > :last-child:not(.brow) { max-height: 34px; overflow: hidden; }
+}

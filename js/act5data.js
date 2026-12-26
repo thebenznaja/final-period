@@ -69,7 +69,7 @@ Object.assign(FP.MAPS, {
     '#..s........u....#',
     '#P..............P#',
     '########a#########'],
-    ents: { a: door('yhall', 'y', 'up', { label: 'ชั้น 1' }), n: { type: 'npc', who: 'emcee', name: 'พิธีกร', scene: 'a5wish2', reach: 2 }, s: { type: 'save', name: 'ลังน้ำอัดลม' }, u: { type: 'chest', item: 'bread', n: 4 } } },
+    ents: { a: door('yhall', 'y', 'down', { label: 'ชั้น 1' }), n: { type: 'npc', who: 'emcee', name: 'พิธีกร', scene: 'a5wish2', reach: 2 }, s: { type: 'save', name: 'ลังน้ำอัดลม' }, u: { type: 'chest', item: 'bread', n: 4 } } },
   ybook: { name: 'ห้องตู้บัตรใบเดียว', lv: 17, floor: 1, theme: 'room', night: 1, bg: 'bg_library', rows: [
     '##################',
     '#KKKK......KKKKK.#',

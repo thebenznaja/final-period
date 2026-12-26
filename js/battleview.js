@@ -3,7 +3,7 @@ FP.BattleView = class {
   constructor(bg, tutorial) { this.bg = bg; this.tutorial = tutorial; this.map = new Map(); this.last = {}; }
   mount(b) {
     const h = FP.h; this.b = b;
-    this.foes = h('div', { class: 'side foes' }); this.team = h('div', { class: 'side team' });
+    this.foes = h('div', { class: 'side foes' }); this.team = h('div', { class: 'side team' + (b.allies.length > 4 ? ' five' : '') });
     this.msg = h('div', { class: 'bmsg', role: 'status' }); this.panel = h('div', { class: 'panel' });
     this.stage = h('div', { class: 'stage' }, h('div', { class: 'bgart' }, FP.Art.el(this.bg, 'ฉาก: ' + (FP.ART[this.bg]?.name || ''))), this.foes, this.team, this.msg);
     this.el = h('div', { class: 'battle' }, this.stage, this.panel);

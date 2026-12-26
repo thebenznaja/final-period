@@ -5,7 +5,7 @@ const srv = http.createServer((q, r) => { const f = path.join(R, q.url === '/' ?
   const b = await chromium.launch(), bad = []; let n = 0;
   await Promise.all(facs.split(',').map(async (fac, k) => { const pg = await b.newPage({ viewport: k % 2 ? { width: 390, height: 844 } : { width: 1100, height: 720 } }); pg.on('pageerror', e => bad.push(fac + ' ' + e.message)); await pg.route(/fonts\.g/, r => r.abort());
     await pg.goto('http://localhost:' + srv.address().port); await pg.waitForSelector('.title');
-    const all = ['hero', 'rice', 'mai', 'khun']; for (const [who, foes, only] of [[['hero'], ['ink']], [all, ['speaker', 'globe']], [all.slice(0, 2), ['ink'], 1], [all.slice(0, 3), ['ink', 'desk', 'dict'], 1], [all, ['globe'], 1]]) {
+    const all = ['hero', 'rice', 'mai', 'khun']; for (const [who, foes, only] of [[['hero'], ['ink']], [all, ['speaker', 'globe']], [all.slice(0, 2), ['ink'], 1], [all.slice(0, 3), ['ink', 'desk', 'dict'], 1], [all, ['globe'], 1], [[...all, 'bua'], ['ink', 'desk', 'dict'], 1]]) {
       const r = await pg.evaluate(async ([fac, who, foes, only]) => {
         FP.Set.sound = false; FP.Set.speed = .05; const S = FP.S = FP.fresh('ต้นหน', 'normal'); S.party = who.map(id => FP.Char.make(id, FP.CHARS[id]?.name || 'ต้นหน', fac, 12)); S.cards = { [fac]: 1 }; S.party.forEach(c => { c.job = 1; for (const s of FP.Char.tree(fac)) c.sk[s.id] = 1; }); const E = [], ids = []; FP.SkillFx.fail = [];
         const B = new FP.Battle({ party: S.party, group: foes, bag: S.bag, used: S.used || {}, dream: 0, diff: 'normal', edu: 'sec', area: 1 }), v = new FP.BattleView('bg_room', false); B.v = v; B.turnMult = 1; v.mount(B);
