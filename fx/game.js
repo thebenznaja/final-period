@@ -30,7 +30,7 @@ FP.SkillFx = {
   /* โหลดภาพไว้ก่อนระหว่างที่ผู้เล่นตอบคำถาม */
   warm(v) {
     if (FP.Set.fx === 'off') return; const A = 'assets/', L = ['fx/tex.webp', `${A}${v.bg}.webp`, ...v.b.foes.map(f => `${A}foe_${f.id}.webp`)];
-    for (const u of v.b.allies) { L.push(...Object.keys(FP.POSE[u.id]).map(p => `${A}pose_${u.id}_${p}.webp`), `${A}cast_${u.id}.webp`); for (const s of FP.Char.skills(u.ref)) if (s.summon) L.push(...FP.sumSrc(FP.SKFX[s.id].sum)); }
+    for (const u of v.b.allies) { L.push(...Object.keys(FP.POSE[u.id]).map(p => `${A}pose_${u.id}_${p}.webp`), `${A}cast_${u.id}.webp`); for (const s of FP.Char.skills(u.ref)) for (const n of FP.SKFX[s.id]?.objs || []) L.push(`${A}${n}.webp`); for (const s of FP.Char.skills(u.ref)) if (s.summon) L.push(...FP.sumSrc(FP.SKFX[s.id].sum)); }
     for (const f of new Set(L)) Promise.resolve(load(f)).catch(() => {});
   },
   fit() {
@@ -49,7 +49,7 @@ FP.SkillFx = {
     try {
       FP.Music?.duck(true);       this.cv.setAttribute('aria-label', `${e.u.name} ใช้ ${s.name}`); FP.UI.push(this.el, { key: k => { if (['Enter', 'Space', 'Escape', 'KeyZ', 'KeyX'].includes(k.code)) { this.skip?.(); return true; } } }); layer = true;
       const S = this.S ||= new FP.FxStage(this.cv); S.calm = FP.calmMotion || FP.Set.calm; Snd.on = FP.Set.sound; this.fit();
-      await Promise.race([S.cast({ me: e.u.id, team: team.map(x => x.id), foes: foes.map(f => f.id), bg: v.bg, sum: X.sum, ports: X.ports }), new Promise((_, no) => setTimeout(() => no(new Error('โหลดภาพสกิลช้า')), 6000))]);
+      await Promise.race([S.cast({ me: e.u.id, team: team.map(x => x.id), foes: foes.map(f => f.id), bg: v.bg, sum: X.sum, objs: X.objs, ports: X.ports }), new Promise((_, no) => setTimeout(() => no(new Error('โหลดภาพสกิลช้า')), 6000))]);
       S.facs = [e.u, ...team.filter(x => x !== e.u)].map(x => x.ref.fac); const units = new Map(foes.map((f, i) => [S.foes[i], f])); for (const u of S.team) units.set(u, team.find(x => x.id === u.name)); if (side) S.ally = S.team.find(u => u.name === side.id) || S.me;
       for (const u of S.team) { const x = units.get(u), low = x.hp < x.mhp * .3, got = ev.some(a => a.u === x && (a.t === 'heal' || a.t === 'revive')); u.after = low ? 'weak' : null; u.base = ev.some(a => a.u === x && a.t === 'revive') ? 'ko' : got ? (x.hp - ev.reduce((n, a) => n + (a.u === x && a.t === 'heal' ? a.n : 0), 0) < x.mhp * .3 ? 'weak' : null) : u.after; S.pose(u); }
       if (S.H > 1000) { const d = (S.H - 1000) * .5; for (const u of S.units) u.y += d; S.mid.y += d; S.mid.cy += d; S.tm.y += d; S.fl += d; }

@@ -13,3 +13,6 @@ for f in sorted(glob.glob(os.path.join(H, 'src', 'cast_*.png'))):
 # หน้าตอนเจ็บ hurt_*.png ใช้ในภาพตัดเข้าฉากสู้
 for f in sorted(glob.glob(os.path.join(H, 'src', 'hurt_*.png'))):
     im = Image.open(f); im.thumbnail((640, 960), Image.LANCZOS); im.save(os.path.join(H, '../assets', os.path.basename(f)[:-4] + '.webp'), quality=86, method=5)
+# ของชิ้นใหญ่ในสกิล fx_*.png (fx_*_face = ภาพซูมหน้า)
+for f in sorted(glob.glob(os.path.join(H, 'src', 'fx_*.png'))):
+    im = Image.open(f); im.thumbnail((900, 900), Image.LANCZOS); im.save(os.path.join(H, '../assets', os.path.basename(f)[:-4] + '.webp'), quality=86, method=5)
