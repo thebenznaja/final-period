@@ -316,7 +316,7 @@ Object.assign(FP.SCENES, words, {
     await s.narr('ลำโพงทั้งโรงเรียนเปิดขึ้นพร้อมกัน เสียงเรียบ ๆ ขานชื่อคนแรก');
     await s.say('voice', `${hero}`);
     await s.narr('จบด่าน 3 · อาคาร 2');
-    f.cleared3 = 1; S.gear.push('pencil'); FP.heal(); FP.save();
+    f.cleared3 = 1; if (!S.gear.includes('pencil')) S.gear.push('pencil'); FP.heal(); FP.save();
     s.then(() => FP.Menu.ending(3));
   },
 });
