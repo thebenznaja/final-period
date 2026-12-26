@@ -154,6 +154,7 @@ h1 { font-size: clamp(46px, 9vw, 68px); line-height: 1.3; text-shadow: 0 4px 0 #
 @media (max-width: 620px) {
   .stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr); padding: 8px; gap: 4px; } .side { gap: 4px; } .unit { padding: 2px; gap: 2px; max-height: none; } .info { padding: 3px 6px 5px; font-size: 14px; gap: 2px; } .info small { line-height: 1.25; } .brow { gap: 5px; font-size: 11px; } .brow .bar { height: 7px; }
   .lunge .pose { translate: 0 -16px; } .unit:first-child.lunge .pose { translate: 26px -16px; }
+  .foes .unit.boss { grid-template-rows: minmax(0, 1fr); grid-template-columns: 46% minmax(0, 1fr); align-items: end; } .unit.boss .body { height: 100%; }
   .hurtcut { width: 100%; top: 6%; height: 38%; } .hurtcut p { max-width: 32%; } .foes { justify-content: flex-start; } .team { justify-content: flex-end; }
   .panel { padding: 10px 12px 12px; min-height: 316px; gap: 8px; } .qtext { font-size: 19px; padding: 8px 14px 9px 13px; } .opt { padding: 6px 11px; gap: 9px; font-size: 17px; } .opts { gap: 7px; } .opt kbd, .foot kbd, .qhead .from { display: none; } .assist { padding: 4px 11px; } .assist small { font-size: 13.5px; } .tools button { font-size: 15px; } .cmd { padding: 7px 12px; font-size: 17px; }
   .dialog { padding: 28px 18px 10px; } .dialog.has { padding-left: 116px; } .face { width: 108px; height: 150px; left: 4px; } .dialog.has .who { left: 110px; } .who { font-size: 20px; padding-right: 26px; padding-left: 18px; } .say { font-size: 18px; }

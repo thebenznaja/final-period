@@ -184,7 +184,7 @@ this.fit();
       const wallArt = e.type === 'door' || e.y === 0; if (!wallArt) acts.push([e.y - .001, () => {
       const open = FP.S.opened[e.key], id = { door: /บันได/.test(e.label || '') ? 'obj_stairs' : 'obj_door', save: 'obj_save', sign: FP.SIGN_ART[e.name], chest: open ? 'obj_chest_open' : 'obj_chest', shelf: 'obj_book', npc: FP.World.BIG[e.who] ? 'mfoe_' + e.who : FP.Art.img(`map_${e.who}_f`) ? `map_${e.who}_f` : 'map_' + e.who }[e.type];
       if (e.type !== 'shelf' && e.y < H - 1) blob(e.x, e.y, e.type === 'npc' && FP.World.BIG[e.who] ? 2 : 1.1);
-      if (!(id && img(id, e.x, e.y, e.type === 'npc' ? (FP.World.BIG[e.who] ? 2.6 : 1.6) : e.type === 'shelf' ? 1.3 : e.type === 'chest' ? .92 : id === 'obj_booth' ? 2.1 : id[0] === '*' ? 1.6 : 1.35))) {
+      if (!(id && img(id, e.x, e.y, e.type === 'npc' ? (FP.World.BIG[e.who] ? 2.6 : e.small ? 1.25 : 1.6) : e.type === 'shelf' ? 1.3 : e.type === 'chest' ? .92 : id === 'obj_booth' ? 2.1 : id[0] === '*' ? 1.6 : 1.35))) {
         if (e.type === 'npc') { c.fillStyle = FP.World.BIG[e.who] ? '#c23a2b' : '#2f63c9'; c.beginPath(); c.arc(px(e.x) + T / 2, py(e.y) + T / 2, T * .4, 0, 7); c.fill(); }
         else if (e.type === 'shelf') { box(e.x, e.y, '#6a7079', .09, 3); box(e.x, e.y, FP.S.flags.shelf ? '#9aa0a8' : '#e0a100', .3, 2); }
         else box(e.x, e.y, open ? '#a7a08e' : '#e0a100', e.type === 'save' ? .08 : .2, 4);

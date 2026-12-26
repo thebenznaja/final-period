@@ -93,7 +93,7 @@ Object.assign(FP.MAPS, {
       s: { type: 'save', name: 'โต๊ะลงทะเบียน' },
       x: { type: 'sign', name: 'ป้ายกำหนดการ', text: ['กำหนดการงานโรงเรียน: 18:00 เปิดงาน · 19:00 ดนตรี · 20:00 พลุ · 21:00 ปิดงาน', 'บรรทัด "ปิดงาน" ถูกขีดฆ่าด้วยปากกาแดงซ้ำ ๆ จนกระดาษเกือบขาด'] },
       v: { type: 'npc', who: 'guest', name: 'รุ่นพี่ขายน้ำ', scene: 'guest1' },
-      w: { type: 'npc', who: 'guest', name: 'น้องถือลูกโป่ง', scene: 'guest2' },
+      w: { type: 'npc', who: 'guest', name: 'น้องพวงมาลัย', small: 1, scene: 'guest2' },
       u: { type: 'chest', item: 'balm', n: 1 },
     },
   },
