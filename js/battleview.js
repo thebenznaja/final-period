@@ -26,7 +26,7 @@ FP.BattleView = class {
     const o = this.map.get(u);
     o.hp.style.width = u.hp / u.mhp * 100 + '%'; o.mp.style.width = u.mp / u.mmp * 100 + '%';
     o.num.textContent = u.side === 'ally' ? `${u.hp}/${u.mhp}` : Math.ceil(u.hp / u.mhp * 100) + '%';
-    o.fx.replaceChildren(...Object.keys(u.fx).map(k => FP.h('span', { class: FP.BAD.includes(k) || k === 'stun' ? 'bad' : '' }, FP.STATUS[k])), ...(u.shield ? [FP.h('span', {}, 'โล่ ' + u.shield)] : []));
+    o.fx.replaceChildren(...Object.keys(u.fx).map(k => FP.h('span', { class: FP.BAD.includes(k) || k === 'stun' ? 'bad' : '' }, FP.STATUS[k])), ...(u.shield ? [FP.h('span', {}, 'โล่ ' + u.shield)] : []), ...this.b.tags(u).map(t => FP.h('span', { class: 'tag2' }, t)));
     o.el.classList.toggle('ko', u.hp <= 0); o.el.classList.toggle('absent', !!u.fx.absent);
     if (o.img && !o.busy) this.pose(u);
   }
@@ -58,7 +58,7 @@ FP.BattleView = class {
 
   async start(b) {
     this.mount(b); FP.sfx('foe'); FP.SkillFx.warm(this);
-    this.say(b.boss ? `${b.foes[0].name} ปรากฏตัว!` : 'มอนสเตอร์บุก!');
+    this.say(b.boss ? `${b.foes[0].name} ปรากฏตัว!` : b.foes[0].m.rival ? 'ศึกชิงตอบ!' : 'มอนสเตอร์บุก!');
     if (this.tutorial) await FP.UI.ask('วิธีสู้กับคำถาม', [
       '1. แต่ละคนในทีมตอบคำถามของตัวเอง ใครตอบถูก คนนั้นได้โจมตี',
       '2. ตอบผิดหรือหมดเวลา ศัตรูจะได้ตอบแทน ถ้ามันตอบถูก คนนั้นโดนสวน ถ้ามันตอบผิด เราได้ตอบอีกครั้ง',
@@ -82,7 +82,7 @@ FP.BattleView = class {
       const fill = h('i'), bar = h('div', { class: 'timer' + (steal ? ' steal' : '') }, fill);
       const draw = () => {
         const T = b.tools(q), K = b.turn;
-        this.opts = q.choices.map((c, i) => h('button', { class: 'opt' + (q.sure === i ? ' right' : ''), disabled: q.out.includes(i), onclick: () => end({ type: 'answer', i }) }, h('b', {}, 'กขคง'[i]), h('span', {}, c), q.poll?.[i] != null && !q.out.includes(i) ? h('em', {}, q.poll[i] + '%') : null, h('kbd', {}, String(i + 1))));
+        this.opts = q.choices.map((c, i) => h('button', { class: 'opt' + (q.sure === i ? ' right' : ''), disabled: q.out.includes(i), onclick: () => end({ type: 'answer', i }) }, h('b', {}, 'กขคง'[i]), h('span', {}, q.veil === i && t < 4 ? '??? หน้ากากปิดอยู่' : c), q.poll?.[i] != null && !q.out.includes(i) ? h('em', {}, q.poll[i] + '%') : null, h('kbd', {}, String(i + 1))));
         const use = n => { if (b.useTool(n, q)) { FP.sfx('tap'); draw(); } };
         const as = b.assists(q).map((a, i) => h('button', { class: 'assist', disabled: !a.on, 'aria-label': `${a.s.name} ${a.s.short} ใช้สมาธิ ${a.s.mp}`, onclick: () => end({ type: 'assist', id: a.s.id }) },
           h('strong', {}, h('kbd', {}, String(5 + i)), h('span', {}, a.s.name), h('i', { class: 'ic ic-mp' }), h('b', {}, String(a.s.mp))), h('small', {}, a.wait ? `ใช้ได้อีกใน ${a.wait} รอบ` : a.s.short))), k0 = 5 + as.length;
@@ -101,6 +101,7 @@ FP.BattleView = class {
       const loop = now => {
         if (fin) return;
         if (prev && FP.UI.top?.el === this.el) t += Math.min(.1, (now - prev) / 1000); prev = now;
+        if (q.veil != null && t >= 4) { const o = this.opts[q.veil].querySelector('span'); if (o.textContent !== q.choices[q.veil]) o.textContent = q.choices[q.veil]; }
         if (time !== Infinity) { fill.style.width = Math.min(100, t / time * 100) + '%'; bar.classList.toggle('late', t / time > .75); if (t >= time) return end({ type: 'timeout' }); }
         raf = requestAnimationFrame(loop);
       };
@@ -214,7 +215,8 @@ FP.BattleView = class {
   }
   async special(b, title, text) { FP.sfx('crash'); await FP.UI.ask(title, text, ['รับทราบ']); }
   async phase(b, p) {
-    FP.sfx('crash');
+    FP.sfx('crash'); this.syncAll();
+    if (b.bossUnit?.m.gimmick === 'smile') return void await FP.UI.ask(p === 2 ? 'หน้ากากเริ่มร้าว' : 'หน้ากากแตก', p === 2 ? 'รอยยิ้มแยกออกเป็นสองซีก โคมไฟหรี่ลงครึ่งหนึ่ง พิธีกรหันไปเรียกเพื่อนของเราทีละคน ใครที่เราคุยจนเข้าใจกันจะไม่ลังเล' : 'หลังหน้ากากไม่มีหน้า มีแค่เสียงเด็กคนหนึ่งพูดซ้ำว่าอย่าเพิ่งกลับ มันรับความเสียหายเต็มแรงแล้ว และพิมพ์ดาวก้าวขึ้นมายืนข้างเรา', ['สู้ต่อ']);
     await FP.UI.ask(p === 2 ? 'ห้ามลอก!' : 'สิบนาทีสุดท้าย', p === 2 ? 'ผู้คุมสอบเดินลงจากเวที เวลาตอบสั้นลง และถามเพื่อนหรือใช้ยางลบไม่ได้ แต่สกิลช่วยตอบของแต่ละคนยังใช้ได้' : 'หน้าปัดนาฬิกาเริ่มร้าว ถามเพื่อนและใช้ยางลบได้อีกครั้ง แต่มันจะเก็บข้อสอบเป็นระยะ', ['สู้ต่อ']);
   }
   close() { FP.UI.pop(this.el); }

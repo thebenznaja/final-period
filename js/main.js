@@ -4,7 +4,7 @@ FP.S = null; FP.mode = 'title'; FP.KEY = 'fp_save_1';
 FP.fresh = (name, diff, edu = 'sec') => ({
   v: 1, name, diff, edu, party: [FP.Char.make('hero', name, 'pe')], bag: { bread: 2, tea: 1, balm: 1, eraser: 1 }, gear: [], coins: 40,
   flags: {}, map: 'room45', x: 6, y: 11, killed: {}, opened: {}, respawn: { map: 'room45', x: 6, y: 11 }, dream: 0, tp: 0,
-  used: {}, wrong: [], weak: {}, time: 0, shelf: 0, stats: { sub: {}, fights: 0, best: 0 },
+  used: {}, wrong: [], weak: {}, time: 0, shelf: 0, fest: { tix: 0, bond: {} }, stats: { sub: {}, fights: 0, best: 0 },
 });
 FP.valid = s => s && s.v === 1 && Array.isArray(s.party) && s.party.length && s.party.every(c => FP.CHARS[c.id] && FP.FACULTIES[c.fac]) && FP.MAPS[s.map] ? (s.party.forEach(FP.Char.fix), s) : null;
 FP.save = () => { if (FP.S) try { localStorage.setItem(FP.KEY, JSON.stringify(FP.S)); } catch (e) { /* ใช้รหัสเซฟแทนได้ */ } };
@@ -18,7 +18,7 @@ FP.fade = async fn => { const f = FP.$('fade'); f.classList.add('on'); await FP.
 FP.HUD = function () {
   const S = FP.S; if (!S || !FP.World.map) return;
   FP.$('where').textContent = FP.World.map.name + (/ชั้น/.test(FP.World.map.name) ? '' : ` · ชั้น ${FP.World.map.floor}`);
-  FP.$('goal').textContent = 'เป้าหมาย: ' + (FP.GOALS.find(([f]) => !f || S.flags[f])[1]);
+  FP.$('goal').textContent = 'เป้าหมาย: ' + (g => typeof g === 'function' ? g() : g)(FP.GOALS.find(([f]) => !f || S.flags[f])[1]);
   const mb = FP.$('menuB'), pts = FP.Grow.any(); mb.classList.toggle('haspts', pts); mb.setAttribute('aria-label', pts ? 'เมนู มีแต้มอัปเกรดเหลือ' : 'เมนู');
   const n = FP.World.near, sl = FP.World.pl?.sleep, a = FP.$('act');
   a.textContent = sl ? 'ลุก' : n ? { save: 'พัก', chest: 'เปิด', npc: 'คุย', shelf: 'แตะ' }[n.type] || 'ดู' : 'ดู'; a.disabled = !n && !sl;
@@ -32,15 +32,17 @@ FP.startBattle = async function (group, opt = {}) {
   const flash = FP.$('fade'); flash.classList.add('flash'); await FP.sleep(FP.calmMotion ? 50 : 420); flash.classList.remove('flash');
   S.party.forEach(c => { if (c.hp <= 0) c.hp = 1; });
   const view = new FP.BattleView(FP.World.map?.bg || 'bg_room', opt.tutorial);
-  const b = new FP.Battle({ party: S.party, group, bag: S.bag, used: S.used, dream: S.dream, tp: S.tp, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
+  const b = new FP.Battle({ party: opt.only ? S.party.filter(c => opt.only.includes(c.id)) : S.party, bond: opt.bond, tough: opt.tough, group, bag: S.bag, used: S.used, dream: S.dream, tp: S.tp, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
   const r = await b.run(view);
   S.dream = r.dream; S.tp = r.tp; S.stats.fights++; S.stats.best = Math.max(S.stats.best, r.best);
   for (const l of r.log) {
     const a = S.stats.sub[l.q.subject] ||= [0, 0]; a[1]++; if (l.ok) a[0]++;
     else S.wrong = [...S.wrong.filter(w => w.q !== l.q.text), { s: l.q.subject, q: l.q.text, a: l.q.choices[l.q.answer], n: l.q.note }].slice(-40);
   }
+  if (b.stolen) S.coins = Math.max(0, S.coins + (r.won ? b.stolen : -b.stolen));
   if (r.won) { FP.Music.jingle = 'win'; await FP.result(b, r); FP.Music.jingle = null; }
   view.close();
+  if (opt.soft && !r.won) { FP.heal(); FP.mode = 'world'; return r; }
   if (!r.won && !r.fled) { await FP.gameOver(); return r; }
   S.party.forEach(c => { if (c.hp <= 0) c.hp = 1; });
   FP.mode = 'world'; return r;
@@ -71,7 +73,7 @@ FP.title = function () {
   const h = FP.h, sv = FP.load(), el = h('div', { class: 'title' });
   const go = f => () => { FP.sfx('tap'); f(); };
   el.append(FP.Art.el('ui_title', 'ภาพหน้าแรก'), h('div', { class: 'tbox' },
-    h('h1', {}, 'คาบสุดท้าย'), h('p', { class: 'sub' }, 'Final Period · ด่าน 1: อาคาร 1'),
+    h('h1', {}, 'คาบสุดท้าย'), h('p', { class: 'sub' }, 'Final Period · ' + (sv?.flags.act2 ? 'ด่าน 2: งานโรงเรียนที่ไม่มีวันจบ' : 'ด่าน 1: อาคาร 1')),
     h('p', {}, 'คุณหลับอยู่หลังห้อง ตอนที่มอนสเตอร์จับทุกคนไป ตอบคำถามให้ไวกว่าพวกมัน แล้วพาเพื่อนกลับมา'),
     sv ? h('button', { class: 'main', onclick: go(() => { FP.UI.pop(el); FP.resume(sv); }) }, `เล่นต่อ (${FP.MAPS[sv.map].name} Lv ${sv.party[0].lv} · ${(FP.EDU[sv.edu] || FP.EDU.sec).name})`) : null,
     h('button', { class: sv ? '' : 'main', onclick: go(async () => { if (sv && await FP.UI.ask('เริ่มใหม่', 'เซฟเดิมจะถูกแทนที่', ['เริ่มใหม่', 'ยกเลิก'], 1)) return; FP.newGame(el); }) }, 'เริ่มเกมใหม่'),
