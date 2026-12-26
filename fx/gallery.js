@@ -1,7 +1,7 @@
 /* หน้าดูตัวอย่างสกิล: เล่นคัตซีน เลือกคนร่าย และเก็บความเห็น */
 'use strict';
 {
-const $ = id => document.getElementById(id), L = [...FP.SKLIST, ...FP.TEAMSK], { FAC, Snd } = FP.FXU, KEY = 'fp_fx_votes', NAME = { hero: 'ต้นหน', rice: 'ข้าวหอม', mai: 'ไม้เอก', khun: 'ขุนพล' };
+const $ = id => document.getElementById(id), L = [...FP.SKLIST, ...FP.TEAMSK, ...FP.BURSTSK], { FAC, Snd } = FP.FXU, KEY = 'fp_fx_votes', NAME = { hero: 'ต้นหน', rice: 'ข้าวหอม', mai: 'ไม้เอก', khun: 'ขุนพล' };
 const h = (t, p = {}, ...k) => { const e = document.createElement(t); for (const [a, v] of Object.entries(p)) a.startsWith('on') ? e.addEventListener(a.slice(2), v) : v != null && e.setAttribute(a, v); e.append(...k.filter(x => x != null)); return e; };
 let votes = {}; try { votes = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* ไม่มีที่เก็บก็ใช้ในหน่วยความจำ */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(votes)); } catch (e) { /* ข้าม */ } };
@@ -20,7 +20,7 @@ async function play() {
   $('big').textContent = 'เล่นอีกครั้ง'; $('big').hidden = false;
 }
 function stop() { run++; st.all = false; }
-const tab = s => s.n ? 'team' : s.fac;
+const tab = s => s.who ? 'burst' : s.n ? 'team' : s.fac;
 function pick(id, go, top) {
   st.id = id; const s = sk(); if (st.fac !== tab(s)) { st.fac = tab(s); tabs(); list(); } document.documentElement.style.setProperty('--fac', FAC[s.fac].hi);
   $('poster').src = `fx/th/${id}.webp`; $('poster').hidden = false; $('cv').setAttribute('aria-label', 'คัตซีนสกิล ' + s.name); $('big').textContent = 'เล่น'; $('big').hidden = false; $('prog').style.width = 0;
@@ -30,7 +30,7 @@ function pick(id, go, top) {
 function info() {
   const s = sk(), x = FP.SKFX[s.id], v = votes[s.id] || {}, note = h('textarea', { rows: 2, placeholder: 'อยากให้แก้ตรงไหน', 'aria-label': 'อยากให้แก้ตรงไหน', oninput: e => { votes[s.id] = { v: 'fix', n: e.target.value }; save(); mark(); } }); note.value = v.n || ''; note.hidden = v.v !== 'fix';
   const set = k => () => { const o = votes[s.id] || {}; if (o.v === k) delete votes[s.id]; else votes[s.id] = { v: k, n: o.n || '' }; save(); info(); mark(); };
-  $('info').replaceChildren(h('h2', {}, s.name), h('p', { class: 'meta' }, `${s.n ? 'ทุกคณะ' : FP.FACULTIES[s.fac].name} · ${s.line} · ${s.n ? 'พลังทีม 100%' : 'Lv ' + s.lv}` + (s.mp ? ` · ใช้สมาธิ ${s.mp}` : '') + ` · ${KIND[s.t] || ''}`), x.chant ? h('p', { class: 'chant' }, `“${x.chant}”`) : '',
+  $('info').replaceChildren(h('h2', {}, s.name), h('p', { class: 'meta' }, `${s.n || s.who ? 'ทุกคณะ' : FP.FACULTIES[s.fac].name} · ${s.line} · ${s.who ? 'แถบ Burst เต็ม' : s.n ? 'พลังทีม 100%' : 'Lv ' + s.lv}` + (s.mp ? ` · ใช้สมาธิ ${s.mp}` : '') + ` · ${KIND[s.t] || ''}`), x.chant ? h('p', { class: 'chant' }, `“${x.chant}”`) : '',
     h('dl', {}, h('dt', {}, 'คัตซีน'), h('dd', {}, x.idea), h('dt', {}, 'ผลในเกม'), h('dd', {}, s.desc || '')),
     h('div', { class: 'vote' }, h('button', { class: 'ok', 'aria-pressed': String(v.v === 'ok'), onclick: set('ok') }, 'ชอบ ใช้เลย'), h('button', { class: 'fix', 'aria-pressed': String(v.v === 'fix'), onclick: set('fix') }, 'ขอแก้')), note);
 }

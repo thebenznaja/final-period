@@ -1,7 +1,7 @@
 /* ตัวเล่นคัตซีน */
 FP.LOST = { lost: true }; FP.LEFT = { left: true };
 /* จอแนวตั้งเห็นภาพไม่เต็มความกว้าง ให้กล้องเลื่อนจากจุดแรกไปจุดสำคัญ (% แนวนอน) */
-FP.CG_PAN = { cg_01: [0, 86], cg_02: [0, 84], cg_03: [0, 90], cg_04: [19, 91], cg_05: [0, 50], cg_06: [4, 88], cg_07: [88, 50], cg_08: [0, 72], cg_09: [30, 74], cg_10: [0, 55], cg_11: [88, 52], cg_12: [17, 96], cg_13: [4, 56], cg_14: [0, 100], cg_15: [0, 100], cg_16: [22, 34], cg_17: [4, 72] };
+FP.CG_PAN = { cg_01: [0, 86], cg_02: [0, 84], cg_03: [0, 90], cg_04: [19, 91], cg_05: [0, 50], cg_06: [4, 88], cg_07: [88, 50], cg_08: [0, 72], cg_09: [30, 74], cg_10: [0, 55], cg_11: [88, 52], cg_12: [17, 96], cg_13: [4, 56], cg_14: [0, 100], cg_15: [0, 100], cg_16: [22, 34], cg_17: [4, 72], cg_18: [0, 80], cg_19: [10, 60], cg_20: [90, 20], cg_21: [20, 60], cg_22: [20, 60], cg_23: [10, 60] };
 FP.Scene = {
   async play(name) {
     const prev = FP.mode; FP.mode = 'scene'; FP.keys.clear();
@@ -37,8 +37,9 @@ FP.Scene = {
       async choice(q, opts) { s.skipping = false; return FP.UI.ask(q, null, opts, opts.length - 1); },
       async faculty(id) { s.skipping = false; box.hidden = true; const c = FP.S.party.find(p => p.id === id), r = await FP.UI.faculty(id, c.name); Object.assign(c, FP.Char.make(id, c.name, r.fac)); await FP.Grow.open(id); FP.UI.focus(next); },
       async join(id) {
-        if (FP.S.party.some(c => c.id === id)) return;
+        if ([...FP.S.party, ...FP.S.bench || []].some(c => c.id === id)) return;
         s.skipping = false; box.hidden = true; const n = FP.CHARS[id].name, r = await FP.UI.faculty(id, n);
+        if (FP.S.party.length > 3) { (FP.S.bench ||= []).push(FP.Char.make(id, n, r.fac)); FP.sfx('up'); FP.UI.focus(next); return line('', null, `${n} เข้าร่วมทีม! คณะ${FP.FACULTIES[r.fac].name} เริ่มที่ Lv 1 ทีมเต็ม 4 คนแล้ว ${n}จึงเป็นตัวสำรอง สลับตัวได้ในเมนู หน้าทีม`); }
         FP.S.party.push(FP.Char.make(id, n, r.fac)); // เพื่อนใหม่เริ่ม Lv 1 เสมอ แล้วได้ EXP เพิ่มจนตามทัน
         FP.sfx('up'); FP.UI.focus(next); await line('', null, `${n} เข้าร่วมทีม! คณะ${FP.FACULTIES[r.fac].name} เริ่มที่ Lv 1 และจะได้ EXP เพิ่มจนกว่าจะตามคุณทัน`); await FP.Grow.open(id); FP.UI.focus(next);
       },

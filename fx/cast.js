@@ -2,7 +2,7 @@
 'use strict';
 {
 const D = FP.FXD, E = FP.FXE, { clamp, lerp, rnd, pick, TAU, FAC, PAT, ecg, speed, text, icon, Img, tinted } = FP.FXU, P = FP.FxStage.prototype;
-const EYE = { hero: [.41, .317], rice: [.405, .273], mai: [.40, .296], khun: [.38, .225] }; FP.FXEYE = EYE;
+const EYE = { hero: [.41, .317], rice: [.405, .273], mai: [.40, .296], khun: [.38, .225], bua: [.5, .3] }; FP.FXEYE = EYE;
 const fitText = (c, s, x, y, size, max, c1, c2, a, r, o) => { const t = text(s, size, c1, c2, o), k = Math.min(1, max / (t.width - size * .9)); D.img(c, t, x, y, t.width * k, t.height * k, r, a); };
 
 /* ของประจำคณะที่ลอยออกมาตอนรวมพลัง */
