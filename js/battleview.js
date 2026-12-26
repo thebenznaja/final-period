@@ -162,12 +162,13 @@ FP.BattleView = class {
         show(`เลือด ${u.hp}/${u.mhp} · สมาธิ ${u.mp}/${u.mmp}`, [
           btn('โจมตี', 'ไม่เสียสมาธิ', () => pickFor('foe', target => ({ type: 'attack', target }), root), false, L !== 'skill'),
           btn('สกิล', 'ใช้สมาธิ', skills, false, L === 'skill'),
-          b.allies.length > 1 ? btn(ts ? ts.name : 'แท็กทีม', !ts ? 'ต้องมีเพื่อนที่ยังสู้ไหว' : b.tp >= 100 ? `${ts.members.length} คนโจมตีศัตรูทุกตัวพร้อมกัน` : `พลังทีม ${b.tp}% ตอบถูกเพื่อเพิ่ม`, () => end({ type: 'team' }), !ts || b.tp < 100, false, 'team', b.tp) : null,
+          b.allies.length > 1 ? btn(ts ? ts.name : 'แท็กทีม', !ts ? 'ต้องมีเพื่อนที่ยังสู้ไหว' : b.tp >= 100 ? `${ts.members.length} คนโจมตีศัตรูทุกตัวพร้อมกัน` : `พลังทีม ${b.tp}% ตอบถูกเพื่อเพิ่ม`, () => FP.Set.fx === 'off' ? end({ type: 'team' }) : styles(ts), !ts || b.tp < 100, false, 'team', b.tp) : null,
           btn('ไอเทม', 'ใช้ของในกระเป๋า', items, !Object.keys(FP.ITEMS).some(k => FP.ITEMS[k].t !== 'quiz' && b.bag[k] > 0)),
           btn('ตั้งรับ', 'เจ็บครึ่งเดียวถึงตาหน้า สมาธิ +5', () => end({ type: 'guard' })),
           b.boss || b.noFlee ? null : btn('หนี', 'ออกจากการต่อสู้', () => end({ type: 'flee' })),
         ].filter(Boolean));
       };
+      const styles = ts => show('เลือกท่ารวมพลัง แรงเท่ากัน', FP.TEAM.styles(ts.members.length).map(([old, name, sub]) => btn(name, sub, () => { FP.S.teamOld = old; end({ type: 'team', old }); }, false, !!FP.S.teamOld === old, 'style')), root);
       const skills = () => show(`สมาธิเหลือ ${u.mp}`, FP.Char.skills(u.ref).map((s, i) => btn(s.name + (s.rank > 1 ? ` ขั้น ${s.rank}` : ''), `สมาธิ ${s.mp}${s.el ? ' · ' + FP.ELEMENTS[s.el] : ''} · ${s.desc}`, () => pickFor(s.t, target => ({ type: 'skill', skill: s, target }), skills), s.mp > u.mp || (s.t === 'dead' && !anyDead), i === 1)), root);
       const items = () => show('เลือกไอเทม', Object.entries(FP.ITEMS).filter(([k, it]) => it.t !== 'quiz' && b.bag[k] > 0).map(([k, it]) => btn(`${it.name} ×${b.bag[k]}`, it.desc, () => pickFor(it.t, target => ({ type: 'item', item: k, target }), items), it.t === 'dead' && !anyDead)), root);
       root();

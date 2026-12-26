@@ -13,7 +13,9 @@ FP.DIFF = {
 
 FP.COUNTER = n => 1 + (n - 1) * .14; // ความแรงของการสวน: ทีมยิ่งใหญ่ศัตรูยิ่งสวนแรง ทีมเต็มจึงไม่ง่ายเกินไป
 /* ท่ารวมทีม: ใช้พลังทีมเต็ม 100 ทุกคนที่ยังสู้ไหวโจมตีพร้อมกัน */
-FP.TEAM = { gain: 9, streak: 4, name: n => n < 3 ? 'แท็กทีม' : 'AVENGERS รวมพลัง', id: n => n < 3 ? 'tag' : 'av' + Math.min(4, n), pow: n => n < 3 ? 2.4 : 2 };
+FP.TEAM = { gain: 9, streak: 4, name: n => n < 3 ? 'แท็กทีม' : 'AVENGERS รวมพลัง', id: (n, old) => (n < 3 ? 'tag' : 'av' + Math.min(4, n)) + (old ? '0' : ''), // ลงท้าย 0 = คัตซีนแบบดั้งเดิม
+  styles: n => [[false, n < 3 ? 'ดาวหางคู่' : n < 4 ? 'ผนึกสามเหลี่ยม' : 'กริ่งสุดท้าย', n < 3 ? 'ไล่ตีสลับกันกลางฟ้า' : n < 4 ? 'เรียกอาวุธคณะ แล้วขังในพีระมิด' : 'เรียกยักษ์สี่ตน แล้วกริ่งดังทั้งโลก'], [true, n < 3 ? 'กากบาทคู่' : 'พลังหลอมรวม', n < 3 ? 'ฟันไขว้ แล้วทิ้งลูกพลังคู่' : `${n} คนฟันคนละจังหวะ แล้วหลอมเป็นลูกพลังเดียว`]],
+  pow: n => n < 3 ? 2.4 : 2 };
 FP.Battle = class {
   constructor(o) { // {party, group, bag, used, dream, diff, edu, area, first, tutorial}
     Object.assign(this, { bag: {}, used: {}, dream: 0, tp: 0, diff: 'normal', edu: 'sec', area: 1, first: false }, o);
@@ -212,7 +214,7 @@ FP.Battle = class {
       this.expertHit = q.own ? 1.25 : 1;
       if (c.type === 'attack') await this.act(u, { name: 'โจมตี', t: 'foe', k: FP.FACULTIES[u.ref.fac].atk === 'str' ? 'phys' : 'mag', pow: 1, el: 'phys' }, c.target);
       if (c.type === 'skill') { u.mp -= c.skill.mp; await this.act(u, c.skill, c.target); }
-      if (c.type === 'team') { const s = this.teamSkill(u); if (s && this.tp >= 100) { this.tp = 0; await this.act(u, s); } }
+      if (c.type === 'team') { const s = this.teamSkill(u, c.old); if (s && this.tp >= 100) { this.tp = 0; await this.act(u, s); } }
       if (c.type === 'item') { this.bag[c.item]--; await this.useItem(u, FP.ITEMS[c.item], c.target); }
       if (c.type === 'guard') { u.fx.guard = 1; u.mp = Math.min(u.mmp, u.mp + 5); await this.v.fx({ t: 'guard', u }); }
       this.expertHit = 1;
@@ -221,9 +223,9 @@ FP.Battle = class {
     }
   }
   mates(u) { return [u, ...this.live(this.allies).filter(x => x !== u && !x.fx.sleep && !x.fx.absent)]; }
-  teamSkill(u) { // null เมื่อเหลือคนเดียว
+  teamSkill(u, old) { // null เมื่อเหลือคนเดียว
     const M = this.mates(u), n = M.length; if (n < 2) return null;
-    return { id: FP.TEAM.id(n), name: FP.TEAM.name(n), t: 'foes', k: 'team', members: M, desc: `${M.map(x => x.name).join(' × ')} โจมตีศัตรูทุกตัวพร้อมกัน` };
+    return { id: FP.TEAM.id(n, old), name: FP.TEAM.name(n), t: 'foes', k: 'team', members: M, desc: `${M.map(x => x.name).join(' × ')} โจมตีศัตรูทุกตัวพร้อมกัน` };
   }
   targets(u, s, target) {
     const mine = u.side === 'ally' ? this.allies : this.foes, their = u.side === 'ally' ? this.foes : this.allies;
