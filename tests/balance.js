@@ -4,9 +4,9 @@ const F = Object.keys(FP.FACULTIES);
 function bot(acc) {
   const nop = async () => {};
   return {
-    start: nop, wrong: nop, timeout: nop, reveal: nop, assist: nop, tested: nop, allyStart: nop, foeStart: nop, fx: nop, phase: nop, special: nop,
+    start: nop, wrong: nop, timeout: nop, reveal: nop, assist: nop, tested: nop, allyStart: nop, foeStart: nop, fx: nop, phase: nop, special: nop, rapid: nop, swap: nop, spawn: nop,
     async ask(b, q, { time, steal, start }) {
-      if (b.dream >= 100) return { type: 'dream' };
+      if (b.dream >= 100 && !b.turn.rapid && !b.awake) return { type: 'dream' };
       const t = b.tools(q); if (t.ask.on) b.useTool('ask', q);
       if (b.turn.test) return { type: 'answer', i: FP.pick([0, 1, 2, 3].filter(i => !q.out.includes(i))), t: start };
       if (q.sure != null) return { type: 'answer', i: q.sure, t: start + 1 };
@@ -19,8 +19,9 @@ function bot(acc) {
       return { type: 'answer', i: FP.pick([0, 1, 2, 3].filter(i => i !== q.answer && !q.out.includes(i))), t: spend };
     },
     async command(b, u) {
+      if (b.canBurst(u)) return { type: 'burst' };
       if (b.tp >= 100 && b.teamSkill(u)) return { type: 'team' };
-      const S = FP.Char.skills(u.ref).filter(s => s.mp <= u.mp), A = b.live(b.allies), dead = b.allies.filter(x => x.hp <= 0);
+      const S = b.skills(u).filter(s => s.mp <= u.mp), A = b.live(b.allies), dead = b.allies.filter(x => x.hp <= 0);
       const low = A.filter(x => x.hp / x.mhp < .5).sort((a, c) => a.hp / a.mhp - c.hp / c.mhp);
       const foe = b.live(b.foes).sort((a, c) => a.hp - c.hp)[0];
       if (dead.length) { const r = S.find(s => s.revive); if (r) return { type: 'skill', skill: r, target: dead[0] }; if (b.bag.balm > 0) return { type: 'item', item: 'balm', target: dead[0] }; }

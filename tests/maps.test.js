@@ -1,5 +1,5 @@
 /* ตรวจแผนที่: ประตูจับคู่กัน เดินถึงทุกจุด และฉากที่อ้างถึงมีจริง */
-const FP = require('./load')('maps', 'act2data', 'act3data', 'story', 'act2', 'act3', 'roof', 'booth');
+const FP = require('./load')('maps', 'act2data', 'act3data', 'act4data', 'story', 'act2', 'act3', 'roof', 'act4', 'booth');
 let bad = 0; const fail = m => { bad++; console.log('FAIL', m); };
 for (const id in FP.MAPS) {
   const m = FP.MAPS[id], w = m.rows[0].length;
@@ -9,7 +9,7 @@ for (const id in FP.MAPS) {
   marks.forEach(c => c !== 'p' && !m.ents[c] && fail(`${id} จุด ${c} ไม่มี ents`));
   for (const c in m.ents) {
     const e = m.ents[c]; if (!find(c)) { fail(`${id} ents ${c} ไม่มีบนแผนที่`); continue; }
-    if (e.type === 'door') { const t = FP.MAPS[e.to]; if (!t || t.ents[e.at]?.to !== id) fail(`${id}.${c} ประตูไม่จับคู่`); }
+    if (e.type === 'door') { const t = FP.MAPS[e.to]; if (!t || t.ents[e.at]?.to !== id && t.ents[e.at]?.type !== 'save') fail(`${id}.${c} ประตูไม่จับคู่`); }
     for (const k of ['scene', 'lock']) if (e[k] && /^[a-zA-Z0-9]+$/.test(e[k]) && !FP.SCENES[e[k]]) fail(`${id}.${c} ไม่มีฉาก ${e[k]}`);
     (e.group || []).forEach(g => FP.MONSTERS[g] || fail('มอนสเตอร์ ' + g));
     if (e.item && !FP.ITEMS[e.item] || e.equip && !FP.EQUIPS[e.equip]) fail('ของ ' + c);

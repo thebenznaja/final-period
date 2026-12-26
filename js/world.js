@@ -39,7 +39,7 @@ this.fit();
       } else this.ents.push({ ...d, c, x, y, key: id + ':' + c });
     }));
     let [x, y] = pos || [1, 1], dir = 'down';
-    if (at) { const d = m.ents[at]; [x, y] = this.find(m, at); if (d?.type === 'door') { const inn = { right: 'left', left: 'right', up: 'down', down: 'up' }[d.side], v = this.VX[inn]; x += v[0]; y += v[1]; dir = inn; } }
+    if (at) { const d = m.ents[at]; [x, y] = this.find(m, at); if (d?.type === 'door') { const inn = { right: 'left', left: 'right', up: 'down', down: 'up' }[d.side], v = this.VX[inn]; x += v[0]; y += v[1]; dir = inn; } else if (this.solid(x, y)) x++; }
     this.pl = { x, y, tx: x, ty: y, fx: x, fy: y, p: 1, dir, sleep: false, safe: 1.2 };
     S.x = x; S.y = y; FP.HUD(); FP.save();
     if (FP.SCENES[id] && !S.flags[id]) { if (await FP.Scene.play(id)) { S.flags[id] = 1; FP.HUD(); FP.save(); } }
@@ -53,7 +53,7 @@ this.fit();
     if (['KeyX', 'ShiftLeft'].includes(e.code)) this.nap();
     if (['Escape', 'KeyM'].includes(e.code)) FP.Menu.open();
   },
-  nap(v) { const p = this.pl; if (!p || FP.mode !== 'world') return; p.sleep = v ?? !p.sleep; this.path = null; FP.sfx('tap'); FP.HUD(); if (p.sleep && FP.S.flags.named && this.foes.some(f => this.sees(f))) FP.UI.toast('มอนสเตอร์ระดับสูงเห็นชื่อเราแล้ว แกล้งหลับหลอกไม่ได้'); },
+  nap(v) { const p = this.pl; if (!p || FP.mode !== 'world') return; if (FP.S.party[0].id !== 'hero' && !p.sleep) return FP.UI.toast(`${FP.S.party[0].name}แกล้งหลับไม่เก่งเท่า${FP.CAST.hero.name}`); p.sleep = v ?? !p.sleep; this.path = null; FP.sfx('tap'); FP.HUD(); if (p.sleep && FP.S.flags.named && this.foes.some(f => this.sees(f))) FP.UI.toast('มอนสเตอร์ระดับสูงเห็นชื่อเราแล้ว แกล้งหลับหลอกไม่ได้'); },
   sees(f) { return !!FP.S.flags.named && f.d.group.some(g => FP.MONSTERS[g].at >= 12); }, // เขียนชื่อแล้ว ตัวใหญ่มองเห็นแม้แกล้งหลับ
   goto(x, y) {
     const p = this.pl; if (p.sleep) this.nap(false);
@@ -206,7 +206,7 @@ this.fit();
     this.trail(p).forEach(o => acts.push([o.fy - .01, () => { blob(o.fx, o.fy, 1); walk(o.id, o, 1.65); }]));
     acts.push([p.fy, () => {
       blob(p.fx, p.fy, 1);
-      if (p.sleep ? img('map_hero_z', p.fx, p.fy, 1.25) : walk('hero', { ...p, moving: p.p < 1 }, 1.65)) return;
+      if (p.sleep && FP.S.party[0].id === 'hero' ? img('map_hero_z', p.fx, p.fy, 1.25) : walk(FP.S.party[0].id, { ...p, moving: p.p < 1 }, 1.65)) return;
       const X = px(p.fx) + T / 2, Y = py(p.fy) + T / 2;
       c.fillStyle = '#BD9BFF'; c.beginPath(); p.sleep ? c.ellipse(X, Y + T * .15, T * .42, T * .24, 0, 0, 7) : c.arc(X, Y, T * .36, 0, 7); c.fill();
     }]);

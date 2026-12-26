@@ -1,4 +1,4 @@
-"""ภาพชั่วคราวของด่าน 3 (พื้นเขียว) → art/src :  python3 art/import_act3.py โฟลเดอร์ภาพ
+"""ภาพชั่วคราวของด่าน 3 ดาดฟ้า และบุคคลอัญเชิญชุดที่สาม (พื้นเขียว) → art/src :  python3 art/import_act3.py โฟลเดอร์ภาพ
 ภาพจริงจาก Astra วางทับชื่อเดียวกันใน art/src ได้เลย แล้วรัน pack.py pack_sum.py pack_pose.py"""
 import os, sys, numpy as np, cv2
 from PIL import Image
@@ -22,5 +22,9 @@ if has('a3_bua'):
     if not has('a3_mapbua'): put(i.resize((w // 2, h // 2)), 'map_bua')
 for n, t in {'a3_lib': 'foe_lib', 'a3_worm': 'foe_worm', 'a3_late': 'foe_late', 'a3_yak': 'foe_yak', 'a3_wolf': 'foe_wolf', 'a3_stamp': 'foe_stamp', 'a3_torn': 'foe_torn', 'a3_prae': 'port_prae', 'a3_buahurt': 'hurt_bua', 'a3_mapbua': 'map_bua'}.items():
     if has(n): put(key(F(n)), t)
-for n in ['bg_book', 'bg_cards', 'cg_18', 'cg_19', 'cg_20', 'cg_21', 'cg_22', 'cg_23']:
+for n in ['bg_book', 'bg_cards', 'cg_18', 'cg_19', 'cg_20', 'cg_21', 'cg_22', 'cg_23', 'bg_roof']:
     if has(n): put(Image.open(F(n)).convert('RGB').resize((1536, 1024), Image.LANCZOS), n)
+
+for n, t in {'s_buakaw': 'buakaw', 's_homer': 'homer', 's_curie': 'curie', 's_pasteur': 'pasteur', 's_wright': 'wright', 's_mozart': 'mozart'}.items():
+    if has(n):
+        i = key(F(n)); put(i, f'sum_{t}_full'); put(i.crop((0, 0, i.width, int(i.height * .52))), f'sum_{t}')
