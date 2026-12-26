@@ -33,7 +33,7 @@ FP.A4 = {
     return [!f.beat3 && 'ผู้ทดลองในอาคาร 3', !f.beat4 && 'โค้ชในอาคาร 4'].filter(Boolean).join(' และ') + ' รออยู่';
   },
 };
-FP.GOALS.unshift(['cleared4', 'จบด่าน 4 แล้ว สำรวจอาคาร 3 และ 4 ต่อได้อิสระ'], ['act4', FP.A4.goal]);
+FP.GOALS.unshift(['cleared4', 'ไปอาคาร 6 จากลานกริ่ง หรือสะพานในอาคาร 1'], ['act4', FP.A4.goal]);
 FP.toAct4 = async function () {
   const S = FP.S; FP.mode = 'world'; if (S.flags.a4broke) { const f = FP.A4; if (f.s.done.hero) return f.reunite(); return FP.Scene.play('a4pick'); }
   if (!S.flags.act4) { S.flags.buaWith = 0; FP.heal(); if (!await FP.Scene.play('a4call')) return; S.flags.act4 = 1; } FP.A4.s; S.respawn = { map: 'xbridge', x: 4, y: 2 };

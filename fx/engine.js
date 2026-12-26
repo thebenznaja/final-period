@@ -171,7 +171,7 @@ class Stage {
     const un = (src, side, x, y, h, name) => { const i = Img[src].i, u = { src, side, x, y, h, w: h * i.width / i.height, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, a: 1, tint: null, ta: 0, aura: null, aa: 0, split: 0, jit: 0, ghost: [], name, ph: rnd(6), get cx() { return this.x + this.ox; }, get cy() { return this.y + this.oy - this.h * .5; }, get top() { return this.y + this.oy - this.h; }, get fy() { return this.y + this.oy; } }; this.units.push(u); return u; };
     const n = cfg.foes.length, fp = tall ? (n > 1 ? [[330, 480, 205], [130, 440, 180], [540, 440, 180]] : [[270, 500, 320]]) : n > 1 ? [[350, 590, 250], [150, 540, 215], [555, 540, 215]] : [[330, 600, 350]];
     this.foes = cfg.foes.map((f, i) => un(`${A}foe_${f}.webp`, 'foe', ...fp[i], f));
-    const tp = tall ? [[420, 900, 290], [535, 850, 235], [612, 910, 255], [670, 855, 230]] : [[890, 650, 330], [1020, 590, 275], [1110, 655, 300], [1205, 595, 275]], order = [cfg.me, ...cfg.team.filter(u => u !== cfg.me)];
+    const tp = tall ? [[420, 900, 290], [535, 850, 235], [612, 910, 255], [670, 855, 230], [330, 850, 225]] : [[890, 650, 330], [1020, 590, 275], [1110, 655, 300], [1205, 595, 275], [785, 590, 262]], order = [cfg.me, ...cfg.team.filter(u => u !== cfg.me)];
     this.team = order.map((u, i) => un(`${A}pose_${u}_idle.webp`, 'ally', ...tp[i], u)); this.me = this.team[0]; this.foe = this.foes[0]; this.ally = this.team[2] || this.me;
     this.mid = { x: this.foe.x, y: this.foe.y, cy: this.foe.y - this.foe.h * .5 }; this.tm = { x: this.team.reduce((s, u) => s + u.x, 0) / this.team.length, y: Math.max(...this.team.map(u => u.y)) - 20 }; this.fl = this.foe.y; // แนวพื้นฝั่งศัตรู
     this.u = tall ? .78 : 1; // ตัวคูณขนาดเอฟเฟกต์

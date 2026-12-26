@@ -7,9 +7,10 @@ def tint(n, col, k=.5, flip=0, dark=1):
     i = Image.open(f'{A}/{n}.webp').convert('RGBA'); a = np.asarray(i).astype(float); g = a[..., :3].mean(-1, keepdims=True) / 255
     a[..., :3] = (a[..., :3] * (1 - k) + g * np.array(col) * 1.35 * k) * dark; i = Image.fromarray(a.clip(0, 255).astype('uint8')); return i.transpose(Image.FLIP_LEFT_RIGHT) if flip else i
 FOE = {'alarm': ('rollbook', (255, 90, 70)), 'rat': ('plush', (230, 235, 255)), 'eq': ('chalk', (120, 230, 150)), 'ball': ('lantern', (255, 150, 60)), 'shoe': ('claw', (225, 225, 240)), 'line': ('shade_khun', (120, 90, 200)), 'insom': ('proctor', (120, 230, 190)), 'coach': ('proctor', (255, 80, 80)),
+  'chair': ('desk', (150, 130, 170)), 'moth': ('lantern', (190, 170, 220)), 'hand': ('rollbook', (240, 200, 110)), 'coat': ('shade_khun', (190, 200, 230)), 'count': ('proctor', (150, 160, 180)), 'period': ('proctor', (255, 190, 90)),
   'lib': ('emcee', (140, 120, 220)), 'worm': ('dict', (150, 220, 120)), 'late': ('syrup', (170, 170, 230)), 'yak': ('mask', (90, 200, 140)), 'wolf': ('plush', (150, 120, 180)), 'stamp': ('desk', (230, 90, 90)), 'torn': ('dict', (200, 150, 230))}
 PIC = {'bg_bridge': ('bg_hall', (130, 90, 210)), 'bg_track': ('bg_hallbig', (150, 90, 170)), 'bg_roof': ('bg_hall', (250, 150, 120)), 'bg_book': ('bg_library', (240, 210, 150)), 'bg_cards': ('bg_library', (120, 100, 190)),
-  **{f'cg_{n}': (b, c) for n, b, c in [(22, 'bg_room', (240, 200, 150)), (23, 'bg_library', (150, 120, 220)), (24, 'bg_hall', (130, 90, 210)), (25, 'bg_lab', (110, 180, 170)), (26, 'bg_hallbig', (220, 120, 90)), (27, 'bg_staff', (180, 130, 230)), (28, 'bg_staff', (240, 190, 130)), (29, 'bg_room', (255, 220, 140)), (30, 'bg_hallbig', (110, 110, 210)), (31, 'bg_hall', (255, 170, 110))]}}
+  **{f'cg_{n}': (b, c) for n, b, c in [(22, 'bg_room', (240, 200, 150)), (23, 'bg_library', (150, 120, 220)), (24, 'bg_hall', (130, 90, 210)), (25, 'bg_lab', (110, 180, 170)), (26, 'bg_hallbig', (220, 120, 90)), (27, 'bg_staff', (180, 130, 230)), (28, 'bg_staff', (240, 190, 130)), (29, 'bg_room', (255, 220, 140)), (30, 'bg_hallbig', (110, 110, 210)), (31, 'bg_hall', (255, 170, 110)), (32, 'bg_hall', (170, 175, 190)), (33, 'bg_room', (255, 200, 100)), (34, 'bg_room', (240, 130, 80)), (35, 'bg_room', (255, 235, 170)), (36, 'bg_room', (255, 215, 170)), (37, 'bg_hallbig', (255, 210, 160)), (38, 'bg_room', (235, 240, 220)), (39, 'bg_room', (255, 245, 220))]}, 'bg_b6': ('bg_hall', (230, 170, 100)), 'bg_last': ('bg_room', (255, 190, 90))}
 made = []
 for n, (b, c) in {**{'foe_' + k: ('foe_' + v[0], v[1]) for k, v in FOE.items()}, **PIC}.items():
     if src(n): continue
@@ -17,4 +18,5 @@ for n, (b, c) in {**{'foe_' + k: ('foe_' + v[0], v[1]) for k, v in FOE.items()},
 for n in list(made):
     if n.startswith('foe_'): i = Image.open(f'{A}/{n}.webp'); i.thumbnail((170, 170), Image.LANCZOS); i.save(f'{A}/m{n}.webp', quality=86); made.append('m' + n)
 i = Image.open(f'{A}/pose_rice_charge.webp').convert('RGBA').transpose(Image.FLIP_LEFT_RIGHT); i.save(f'{A}/foe_ricefoe.webp', quality=88, method=5); made.append('foe_ricefoe')
+Image.open(f'{A}/foe_proctor.webp').save(f'{A}/foe_exam6.webp', quality=86, method=5); made.append('foe_exam6')
 p = f'{R}/js/artready.js'; s = open(p).read().split('\n/* ตัวแทน */')[0].rstrip(); open(p, 'w').write(s + '\n/* ตัวแทน */ Object.assign(FP.ART_READY, ' + json.dumps({n: n + '.webp' for n in made}) + ');\n'); print('ตัวแทน', len(made), ' '.join(made))

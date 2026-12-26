@@ -179,7 +179,7 @@ FP.MEMQ = [
   ['หนังสือที่แกยืมซ้ำทุกวันเมื่อสิบปีก่อนชื่ออะไร', 'วิธีทำให้วันนี้ไม่จบ', 'วิธีตื่นเช้า', 'สามก๊ก', 'ปลุกคนขี้เซา'],
 ];
 FP.MEMOK = ['ข้าวหอม: ...ก็ยังจำได้นี่', 'ข้าวหอมกำมือแน่นขึ้น', 'ข้าวหอม: อย่ามาทำเป็นจำแม่นตอนนี้!', 'ข้าวหอมหลบตา', 'ข้าวหอม: แล้วทำไมต้องไปด้วย'];
-FP.memQ = used => {
-  if (used.size >= FP.MEMQ.length) used.clear(); const i = FP.pick(FP.MEMQ.map((_, i) => i).filter(i => !used.has(i))); used.add(i); const hero = FP.S?.name || 'ต้นหน', o = FP.shuffle([1, 2, 3, 4]), r = FP.MEMQ[i];
-  return { subject: 'gen', mem: 1, lv: 2, band: 2, text: r[0], note: '', choices: o.map(k => r[k] === 'ต้นหน' ? hero : r[k]), answer: o.indexOf(1), out: [] };
+FP.memQ = (used, M = FP.MEMQ) => {
+  if (used.size >= M.length) used.clear(); const i = FP.pick(M.map((_, i) => i).filter(i => !used.has(i))); used.add(i); const hero = FP.S?.name || 'ต้นหน', o = FP.shuffle([1, 2, 3, 4]), r = M[i];
+  return { subject: 'gen', mem: 1, lv: 2, band: 2, text: r[0].replace('ต้นหน', hero), note: '', choices: o.map(k => r[k].replace('ต้นหน', hero)), answer: o.indexOf(1), out: [] };
 };

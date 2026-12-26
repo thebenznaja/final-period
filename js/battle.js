@@ -13,8 +13,8 @@ FP.DIFF = {
 
 FP.COUNTER = n => 1 + (n - 1) * .14; // ความแรงของการสวน: ทีมยิ่งใหญ่ศัตรูยิ่งสวนแรง ทีมเต็มจึงไม่ง่ายเกินไป
 /* ท่ารวมทีม: ใช้พลังทีมเต็ม 100 ทุกคนที่ยังสู้ไหวโจมตีพร้อมกัน */
-FP.TEAM = { gain: 9, streak: 4, name: n => n < 3 ? 'แท็กทีม' : 'AVENGERS รวมพลัง', id: (n, old) => (n < 3 ? 'tag' : 'av' + Math.min(4, n)) + (old === 'sum' ? 's' : old ? '0' : ''), // 0 = คัตซีนแบบดั้งเดิม, s = ผสมท่าอัญเชิญ
-  styles: n => [[false, n < 3 ? 'ดาวหางคู่' : n < 4 ? 'ผนึกสามเหลี่ยม' : 'กริ่งสุดท้าย', n < 3 ? 'ไล่ตีสลับกันกลางฟ้า' : n < 4 ? 'เรียกอาวุธคณะ แล้วขังในพีระมิด' : 'เรียกยักษ์สี่ตน แล้วกริ่งดังทั้งโลก'], [true, n < 3 ? 'กากบาทคู่' : 'พลังหลอมรวม', n < 3 ? 'ฟันไขว้ แล้วทิ้งลูกพลังคู่' : `${n} คนฟันคนละจังหวะ แล้วหลอมเป็นลูกพลังเดียว`]],
+FP.TEAM = { gain: 9, streak: 4, name: n => n < 3 ? 'แท็กทีม' : 'AVENGERS รวมพลัง', id: (n, old) => (n < 3 ? 'tag' : 'av' + Math.min(5, n)) + (old === 'sum' ? 's' : old ? '0' : ''), // 0 = คัตซีนแบบดั้งเดิม, s = ผสมท่าอัญเชิญ
+  styles: n => [[false, n < 3 ? 'ดาวหางคู่' : n < 4 ? 'ผนึกสามเหลี่ยม' : n < 5 ? 'กริ่งสุดท้าย' : 'ทุกคนในรายชื่อ', n < 3 ? 'ไล่ตีสลับกันกลางฟ้า' : n < 4 ? 'เรียกอาวุธคณะ แล้วขังในพีระมิด' : n < 5 ? 'เรียกยักษ์สี่ตน แล้วกริ่งดังทั้งโลก' : 'ขานชื่อครบห้าคน แล้วกริ่งใบที่หกพาเช้ามาถึง'], [true, n < 3 ? 'กากบาทคู่' : 'พลังหลอมรวม', n < 3 ? 'ฟันไขว้ แล้วทิ้งลูกพลังคู่' : `${n} คนฟันคนละจังหวะ แล้วหลอมเป็นลูกพลังเดียว`]],
   pow: n => n < 3 ? 2.4 : 2 };
 FP.Battle = class {
   constructor(o) { // {party, group, bag, used, dream, diff, edu, area, first, tutorial}
@@ -228,7 +228,7 @@ FP.Battle = class {
     if (win) await this.split(this.asker); if (win && this.asker.m.gimmick === 'promise') await this.v.fx({ t: 'note', text: FP.pick(FP.MEMOK) }); if (!win && this.asker.m.gimmick === 'promise') { this.sulk = Math.min(5, (this.sulk || 0) + 1); }
     if (win && this.asker.guise) { const f = this.asker, n = f.guise.name; f.guise = null; f.fx.stun = 1; await this.v.fx({ t: 'note', u: f, text: `หน้ากากหลุด! นั่นไม่ใช่${n}` }); }
     if (win && this.jobOf(u) === 'arts' && (u.verse = (u.verse || 0) + 1) % 3 === 0) { const n = Math.min(20, u.mmp - u.mp); u.mp += n; if (n) await this.v.fx({ t: 'mp', u, n }); }
-    if (win) await this.catchUp();
+    if (win) await this.counted(u); if (win) await this.catchUp();
     if (win) await this.crackBy(26 / this.allies.length + (this.combo > 2 ? 3 : 0)); else await this.rally();
     if (!win) { if (!K.saved) await this.counter(u, K.bet ? 1.5 : 1); delete u.fx.guard; return; }
     delete u.fx.guard;
@@ -372,6 +372,7 @@ FP.Battle = class {
       if (Math.random() < .04 + u.st.wit * .003) { n *= 1.5; crit = true; }
       if (x.guise) n *= .6;
       if (x.m.gimmick === 'run') n *= this.caught > 0 ? 1.35 : .4;
+      if (x.m.gimmick === 'count') n *= this.listed?.has(u.id) ? 1.1 : .4;
       if (x.m.gimmick === 'smile') n *= [0, .65, .85, 1.25][this.phase];
     } else n *= FP.DIFF[this.diff].dmg * (1 + .1 * (this.sulk || 0));
     n = Math.max(1, Math.round(n)); if (this.floor(x)) n = Math.min(n, x.hp + x.shield - this.floor(x));

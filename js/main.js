@@ -32,7 +32,7 @@ FP.startBattle = async function (group, opt = {}) {
   const flash = FP.$('fade'); flash.classList.add('flash'); await FP.sleep(FP.calmMotion ? 50 : 420); flash.classList.remove('flash');
   [...S.party, ...S.bench || []].forEach(c => { if (c.hp <= 0) c.hp = 1; });
   const view = new FP.BattleView(FP.World.map?.bg || 'bg_room', opt.tutorial);
-  const b = new FP.Battle({ party: opt.only ? S.party.filter(c => opt.only.includes(c.id)) : S.party, bench: opt.only || S.solo ? [] : S.bench || [], flat: opt.flat || (S.solo ? S.party[0].lv : 0), partner: FP.A4.partner(), fade: S.flags.act4 && !S.flags.cleared4, bond: opt.bond, tough: opt.tough, buaBack: opt.buaBack, forgot: S.flags.named ? [] : S.lib?.forgot || [], guest: S.flags.buaWith && !S.flags.act4 && !opt.buaBack ? 'bua' : null, group, bag: S.bag, used: S.used, dream: S.dream, tp: S.tp, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
+  const b = new FP.Battle({ party: opt.only ? S.party.filter(c => opt.only.includes(c.id)) : S.party, bench: opt.only || S.solo ? [] : S.bench || [], flat: opt.flat || (S.solo ? S.party[0].lv : 0), partner: FP.A4.partner(), uncle: opt.uncle, talk: opt.talk, fade: S.flags.act4 && !S.flags.cleared4, bond: opt.bond, tough: opt.tough, buaBack: opt.buaBack, forgot: S.flags.named ? [] : S.lib?.forgot || [], guest: S.flags.buaWith && !S.flags.act4 && !opt.buaBack ? 'bua' : null, group, bag: S.bag, used: S.used, dream: S.dream, tp: S.tp, diff: S.diff, edu: S.edu, area: FP.World.map?.lv, first: opt.first, noFlee: opt.noFlee });
   const r = await b.run(view);
   S.dream = r.dream; S.tp = r.tp; S.stats.fights++; S.stats.best = Math.max(S.stats.best, r.best);
   for (const l of r.log) {
@@ -74,7 +74,7 @@ FP.title = function () {
   const h = FP.h, sv = FP.load(), el = h('div', { class: 'title' });
   const go = f => () => { FP.sfx('tap'); f(); };
   el.append(FP.Art.el('ui_title', 'ภาพหน้าแรก'), h('div', { class: 'tbox' },
-    h('h1', {}, 'คาบสุดท้าย'), h('p', { class: 'sub' }, 'Final Period · ' + (sv?.flags.act4 ? 'ด่าน 4: คนที่วิ่งกลับไปไม่ทัน' : sv?.flags.act3 ? 'ด่าน 3: ห้องสมุดที่ไม่มีใครยืม' : sv?.flags.act2 ? 'ด่าน 2: งานโรงเรียนที่ไม่มีวันจบ' : 'ด่าน 1: อาคาร 1')),
+    h('h1', {}, 'คาบสุดท้าย'), h('p', { class: 'sub' }, 'Final Period · ' + (sv?.flags.act5 ? 'ด่าน 5: คาบสุดท้าย' : sv?.flags.act4 ? 'ด่าน 4: คนที่วิ่งกลับไปไม่ทัน' : sv?.flags.act3 ? 'ด่าน 3: ห้องสมุดที่ไม่มีใครยืม' : sv?.flags.act2 ? 'ด่าน 2: งานโรงเรียนที่ไม่มีวันจบ' : 'ด่าน 1: อาคาร 1')),
     h('p', {}, 'คุณหลับอยู่หลังห้อง ตอนที่มอนสเตอร์จับทุกคนไป ตอบคำถามให้ไวกว่าพวกมัน แล้วพาเพื่อนกลับมา'),
     sv ? h('button', { class: 'main', onclick: go(() => { FP.UI.pop(el); FP.resume(sv); }) }, `เล่นต่อ (${FP.MAPS[sv.map].name} Lv ${sv.party[0].lv} · ${(FP.EDU[sv.edu] || FP.EDU.sec).name})`) : null,
     h('button', { class: sv ? '' : 'main', onclick: go(async () => { if (sv && await FP.UI.ask('เริ่มใหม่', 'เซฟเดิมจะถูกแทนที่', ['เริ่มใหม่', 'ยกเลิก'], 1)) return; FP.newGame(el); }) }, 'เริ่มเกมใหม่'),

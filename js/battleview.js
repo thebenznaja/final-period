@@ -43,7 +43,7 @@ FP.BattleView = class {
   /* แถบหน้าตัวละคร: kind = hurt | cast   cls = right (แถบขวา) หรือ row0–row2 (ซ้อนกันตอนรวมพลัง) */
   cutin(u, kind, line, cls = '', ms = 1000) {
     const h = FP.h; if (!/^row[12]/.test(cls)) this.el.querySelectorAll('.hurtcut').forEach(x => x.remove());
-    const el = h('div', { class: `hurtcut ${kind} ${cls}`, 'data-who': FP.RIVAL?.[u.id]?.img || u.id, style: `--c:${FP.RIVAL?.[u.id]?.color || ''}`, 'aria-hidden': 'true' }, h('img', { src: `assets/${kind}_${FP.RIVAL?.[u.id]?.img || u.id}.webp`, alt: '', draggable: 'false' }), h('p', {}, h('b', {}, u.name), line));
+    const el = h('div', { class: `hurtcut ${kind} ${cls}`, 'data-who': FP.RIVAL?.[u.id]?.img || u.id, style: `--c:${FP.RIVAL?.[u.id]?.color || ''}`, 'aria-hidden': 'true' }, h('img', { src: `assets/${{ uncle: 'port_uncle', emcee: 'port_emcee', proctor: 'foe_proctor', lib: 'foe_lib' }[u.id] || `${kind}_${FP.RIVAL?.[u.id]?.img || u.id}`}.webp`, alt: '', draggable: 'false' }), h('p', {}, h('b', {}, u.name), line));
     this.el.querySelector('.stage').append(el); setTimeout(() => el.remove(), ms);
   }
   /* ทีมห้องคิงใช้ท่า: ตัดเข้าหน้าครั้งแรกของแต่ละท่า (ตั้งคัตซีนเป็น "เต็มทุกครั้ง" จะเห็นทุกครั้ง) */
@@ -104,7 +104,7 @@ FP.BattleView = class {
           h('button', { disabled: !T.eraser.on, onclick: () => use('eraser') }, h('kbd', {}, String(k0 + 1)), 'ยางลบ ×' + T.eraser.n),
           h('button', { class: 'dream' + (T.dream.on ? ' ready' : ''), disabled: !T.dream.on, style: `--v:${T.dream.v}%`, onclick: () => end({ type: 'dream' }) }, h('kbd', {}, String(k0 + 2)), T.dream.no ? 'ห้ามหลับ' : T.dream.on ? 'ใช้ฝันเฉลย!' : `ฝัน ${Math.floor(T.dream.v)}%`)];
         this.hot = K.rapid ? [...this.opts] : [...this.opts, ...as, ...tools]; if (K.rapid === 1) this.rok = [];
-        this.foot = K.rapid ? h('div', { class: 'foot rapid' }, h('b', {}, `ท่าปิดของ${q.by.name}: ${FP.BURST[q.by.id].end}`), h('span', {}, [1, 2, 3].map(i => h('i', { class: i < K.rapid ? (this.rok?.[i - 1] ? 'ok' : 'no') : i === K.rapid ? 'now' : '' })))) : h('div', { class: 'foot' }, h('div', { class: 'assists' }, as), h('div', { class: 'tools' }, tools));
+        this.foot = K.rapid ? h('div', { class: 'foot rapid' }, h('b', {}, K.title || `ท่าปิดของ${q.by.name}: ${FP.BURST[q.by.id].end}`), h('span', {}, Array.from({ length: K.of || 3 }, (_, i) => i + 1).map(i => h('i', { class: i < K.rapid ? (this.rok?.[i - 1] ? 'ok' : 'no') : i === K.rapid ? 'now' : '' })))) : h('div', { class: 'foot' }, h('div', { class: 'assists' }, as), h('div', { class: 'tools' }, tools));
         this.panel.replaceChildren(this.head(q),
           h('div', { class: 'tline' }, h('span', {}, h('i', { class: 'ic ic-time' }), K.test ? 'แตะตัวเลือกที่อยากทดลอง ยังไม่นับเป็นคำตอบ' : time === Infinity ? 'ไม่จับเวลา' : steal ? 'ถึงตาเราชิงตอบ!' : b.asker.name + ' กำลังคิด...'), time === Infinity || K.test ? null : bar),
           this.qt = h('p', { class: 'qtext' }, q.blank && t < 5 ? [q.text.slice(0, q.blank[0]), h('i', { class: 'gap', 'aria-label': 'คำที่หาย' }, '▁▁▁▁'), q.text.slice(q.blank[0] + q.blank[1])] : q.text), h('div', { class: 'opts' }, this.opts), this.foot,
@@ -146,7 +146,7 @@ FP.BattleView = class {
     if (by === 'foe' || by === 'safe') await this.tap('จำไว้แล้ว ไปต่อ'); else await FP.wait(q.note ? 1900 : 900);
   }
   async rapid(b, q, i, hit, ok) {
-    this.lock(); (this.rok ||= [])[b.turn.rapid - 1] = hit; this.mark(q, q.answer, 'right'); if (!hit && i != null) this.mark(q, i, 'wrong'); FP.sfx(hit ? 'ok' : 'buzz'); this.status(hit ? `ถูก! พลังท่าปิด ${ok}/3` : 'พลาดข้อนี้ ไปข้อต่อไป', hit ? 'good' : 'bad'); await FP.wait(hit ? 520 : 1000);
+    this.lock(); (this.rok ||= [])[b.turn.rapid - 1] = hit; this.mark(q, q.answer, 'right'); if (!hit && i != null) this.mark(q, i, 'wrong'); FP.sfx(hit ? 'ok' : 'buzz'); this.status(hit ? b.turn.of ? `มา! ขานครบแล้ว ${ok}/${b.turn.of}` : `ถูก! พลังท่าปิด ${ok}/3` : 'พลาดข้อนี้ ไปข้อต่อไป', hit ? 'good' : 'bad'); await FP.wait(hit ? 520 : 1000);
   }
   async swap(b, out, u) { const o = this.map.get(out); FP.sfx('whoosh'); this.map.delete(out); o.el.replaceWith(this.unit(u)); this.say(`${out.name}ถอย ${u.name}ลงแทน!`); this.pop(u, 'เปลี่ยนตัว!', 'h'); for (const p in FP.POSE[u.id]) this.pre.push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); await FP.wait(700); this.say(''); }
   async spawn(b, u) { this.foes.append(this.unit(u)); this.map.get(u).el.classList.add('hit'); FP.sfx('crash'); await FP.wait(300); }
@@ -242,6 +242,12 @@ FP.BattleView = class {
   }
   async special(b, title, text) { FP.sfx('crash'); await FP.UI.ask(title, text, ['รับทราบ']); }
   async phase(b, p) {
+    if (b.bossUnit?.m.gimmick === 'last') {
+      FP.sfx('crash'); this.syncAll();
+      if (p === 2) return void await FP.UI.ask('คำถามที่ไม่มีใครตอบ', 'คาบสุดท้ายเลิกถามเรื่องในหนังสือ มันเริ่มถามเรื่องที่เกิดขึ้นในโรงเรียนนี้ คนที่เดินมาด้วยกันเท่านั้นถึงจะตอบได้', ['ถามมาเลย']);
+      if (p === 3) return void await FP.UI.ask('ขออีกนาทีเดียว', 'เข็มนาฬิกาสั่นอยู่ที่ขีดสุดท้าย คนที่เราคืนคำขอให้มายืนข้างเราแล้ว ตีให้มันอ่อนแรงจนครูแพรตื่นขึ้นมาขานชื่อได้', ['สู้ต่อ']);
+      FP.sfx('up'); this.el.classList.add('dawn'); return void await FP.UI.ask('15:30', 'ขานชื่อครบแล้ว ทุกคนอยู่ที่นี่จริง ๆ เชือกกริ่งใบที่หกห้อยลงมาตรงหน้า', ['ตีกริ่งพร้อมกัน']);
+    }
     if (b.bossUnit?.m.gimmick === 'promise') { const u = b.bossUnit; FP.sfx('crash'); this.syncAll(); this.map.get(u).el.style.setProperty('--bc', FP.BURST.rice.col); this.map.get(u).el.classList.add('bursting'); this.cutin(u, 'cast', FP.BURST.rice.line, 'right', 1500); await FP.wait(1300); return void await FP.UI.ask('Burst: ขานชื่อ', 'ข้าวหอมเปลี่ยนร่าง เธอเรียกชื่อทุกคนที่เคยเดินมาด้วยกัน บางครั้งจะโจมตีสองทีติดกัน', ['รับไว้']); }
     if (b.bossUnit?.m.gimmick === 'names') {
       const hero = FP.CAST.hero.name; FP.sfx('crash'); this.syncAll();

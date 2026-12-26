@@ -1,5 +1,5 @@
 /* ตรวจแผนที่: ประตูจับคู่กัน เดินถึงทุกจุด และฉากที่อ้างถึงมีจริง */
-const FP = require('./load')('maps', 'act2data', 'act3data', 'act4data', 'story', 'act2', 'act3', 'roof', 'act4', 'booth');
+const FP = require('./load')('maps', 'act2data', 'act3data', 'act4data', 'act5data', 'story', 'act2', 'act3', 'roof', 'act4', 'act5', 'booth');
 let bad = 0; const fail = m => { bad++; console.log('FAIL', m); };
 for (const id in FP.MAPS) {
   const m = FP.MAPS[id], w = m.rows[0].length;
