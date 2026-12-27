@@ -6,7 +6,7 @@ fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(f)] || 'text/plain' }); r.end(d); }); }).listen(0);
   const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: W, height: H }, hasTouch: W < 620 });
-  const errs = []; pg.on('pageerror', e => errs.push(/includes/.test(e.message) ? e.stack.split('\n').slice(0, 4).join(' ') : e.message)); pg.on('console', m => m.type() === 'error' && !/fonts|ERR_/.test(m.text()) && errs.push(m.text()));
+  const errs = []; pg.on('pageerror', e => errs.push(/includes/.test(e.message) ? e.stack.split('\n').slice(0, 4).join(' ') : e.message)); pg.on('response', r => { if (r.status() === 404) console.log('404', r.url()); }); pg.on('console', m => m.type() === 'error' && !/fonts|ERR_/.test(m.text()) && errs.push(m.text()));
   await pg.route(/fonts\.g/, r => r.abort());
   await pg.goto('http://localhost:' + srv.address().port);
   const shot = async n => pg.screenshot({ path: path.join(OUT, n + '.png') });

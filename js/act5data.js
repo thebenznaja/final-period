@@ -29,7 +29,7 @@ FP.EQUIPS.watch6 = { name: 'นาฬิกาที่เดินถึง 15:
 const door = (to, at, side, o = {}) => ({ type: 'door', to, at, side, ...o }), sign = (name, scene, o = {}) => ({ type: 'sign', name, scene, ...o });
 FP.MAPS.xbell.rows[0] = '#########m########'; FP.MAPS.xbell.ents.m = sign('ทางไปอาคาร 6', 'toB6');
 Object.assign(FP.MAPS, {
-  ygate: { name: 'หน้าอาคาร 6', lv: 17, floor: 1, theme: 'roof', night: 1, bg: 'bg_b6', rows: [
+  ygate: { name: 'หน้าอาคาร 6', lv: 17, floor: 1, theme: 'roof', night: 1, bg: 'cg_30', rows: [
     '#########b##########',
     '#P................P#',
     '#..................#',

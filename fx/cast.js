@@ -58,6 +58,8 @@ P.cutFull = function (F, sk, spec, d1, d2) {
   }, d1);
   this.at(d1 + .3, () => { this.shake(16, .35); this.snd('hit'); });
 };
+/* ฉากประจำคณะ (assets/skbg_*) ใช้แค่สองท่าแรงสุดของคณะ เพื่อให้ท่าอื่นไม่ซ้ำกัน */
+FP.skBg = s => { const m = /^(pe|ar|sc|md|en|mu)(11|23)$/.exec(s.id); return m && 'skbg_' + { pe: 'pe', ar: 'arts', sc: 'sci', md: 'med', en: 'eng', mu: 'music' }[m[1]]; };
 /* จัดคิวทั้งท่า คืนความยาวรวม (วินาที)  mode: full = เต็ม, short = แบบสั้นสำหรับครั้งต่อ ๆ ไป */
 P.script = function (sk, spec, mode = 'full') {
   const F = FAC[sk.fac], dur = spec.dur - (mode === 'full' ? 0 : spec.cut || 0), own = !!spec.own, tier = sk.summon ? 2 : sk.lv >= 5 ? 3 : sk.lv >= 3 ? 2 : 1, full = mode === 'full', T = full ? .5 + tier * .2 : .35, me = this.me; this.sk = sk; this.tier = tier; this.short = !full;
@@ -73,6 +75,7 @@ P.script = function (sk, spec, mode = 'full') {
   else this.at(.1, () => this.top(1.1, (c, p) => { const { W, H } = this, q = bandIn(p, .2, .75), y = H * .16; c.globalAlpha = q; c.fillStyle = F.deep; c.save(); c.translate(W / 2, y); c.rotate(-.03); c.fillRect(-W * q, -38, W * 2 * q, 76); c.fillStyle = F.hi; c.fillRect(-W * q, -41, W * 2 * q, 4); c.fillRect(-W * q, 37, W * 2 * q, 4); fitText(c, sk.name, 0, 0, 56, W * .9, '#fff', F.hi, q, 0); c.restore(); }));
   this.at(go, () => { this.star(me.cx, me.cy, 300, F.hi, .3); this.tw(.5, p => me.aa = 1 - p); this.tw(.1, p => me.oy = -16 * (1 - p) * this.u); this.dark(spec.dark ?? .5, spec.dcol || F.deep, .25); this.home(.35); this.pose(me, 'cast', spec.hold || Math.min(1.5, dur * .5)); spec.run(this, F); });
   this.at(go + dur - .35, () => { this.dark(0, null, .35); this.tw(.35, p => this.box = Math.min(this.box, 1 - p)); });
+  if (this.bg2) { this.at(own ? Math.max(.4, go - .1) : go, () => { this.flash(F.hi, .35, .3); this.tw(.5, p => this.bgA = p, 'out3'); }); this.at(go + dur - .4, () => this.tw(.35, p => this.bgA = 1 - p)); }
   this.endT = go + dur; this.peakT = go + (spec.peak ?? spec.dur * .55) - (spec.dur - dur); return this.endT;
 };
 }

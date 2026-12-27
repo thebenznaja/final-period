@@ -11,6 +11,7 @@ def trim(im, pad=6):
     b = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox(); return im.crop((max(0, b[0] - pad), max(0, b[1] - pad), min(im.width, b[2] + pad), min(im.height, b[3] + pad)))
 for id, f in sorted(src.items()):
     g = id.split('_')[0]; im = Image.open(f)
+    if g == 'skbg': g = 'bg'
     if g in ('sum', 'cast', 'hurt', 'fx') or id.endswith(('_day', '_part', '_back')): continue  # sum_ cast_ hurt_ fx_ อยู่ใน pack_sum.py
     im = im.convert('RGB' if g in ('cg', 'bg') or id == 'ui_title' or id.startswith('tile_floor') or id in ('tile_wall', 'tile_board', 'tile_stage', 'tile_curtain', 'obj_keybox') else 'RGBA')
     if id == 'tile_window' and im.getchannel('A').getextrema()[0] == 0: # หน้าต่างโปร่งใส: วางบนผนังให้เต็มช่อง
