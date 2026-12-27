@@ -7,7 +7,7 @@ FP.BattleView = class {
     this.msg = h('div', { class: 'bmsg', role: 'status' }); this.panel = h('div', { class: 'panel' });
     this.stage = h('div', { class: 'stage' }, h('div', { class: 'bgart' }, FP.Art.el(this.bg, 'ฉาก: ' + (FP.ART[this.bg]?.name || ''))), this.foes, this.team, this.msg);
     this.el = h('div', { class: 'battle' }, this.stage, this.panel);
-    for (const u of b.allies) for (const p in FP.POSE[u.id]) (this.pre ||= []).push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); for (const u of b.allies) this.pre.push(Object.assign(new Image(), { src: `assets/hurt_${u.id}.webp` })); for (const id of Object.keys(FP.RIVAL || {})) if (b.foes.some(f => f.id === id) || (id === 'pim' && b.foes[0].m.gimmick === 'smile') || (id === 'bua' && (b.guest || b.buaBack)) || id === b.partner?.id) for (const k of ['cast', 'hurt']) this.pre.push(Object.assign(new Image(), { src: `assets/${k}_${FP.RIVAL[id].img || id}.webp` })); // เตรียมภาพทุกท่าไว้ก่อน
+    for (const u of b.allies) for (const p in FP.POSE[u.id]) (this.pre ||= []).push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); for (const u of b.allies) for (const s of [`assets/hurt_${u.id}.webp`, ...(FP.Burst.has(u.ref) ? FP.burstArt(u.id) : [])]) this.pre.push(Object.assign(new Image(), { src: s })); for (const id of Object.keys(FP.RIVAL || {})) if (b.foes.some(f => f.id === id) || (id === 'pim' && b.foes[0].m.gimmick === 'smile') || (id === 'bua' && (b.guest || b.buaBack)) || id === b.partner?.id) for (const k of ['cast', 'hurt']) this.pre.push(Object.assign(new Image(), { src: `assets/${k}_${FP.RIVAL[id].img || id}.webp` })); // เตรียมภาพทุกท่าไว้ก่อน
     for (const u of b.foes) this.foes.append(this.unit(u));
     for (const u of b.allies) this.team.append(this.unit(u));
     FP.UI.push(this.el, { key: e => this.key(e) });
@@ -43,7 +43,7 @@ FP.BattleView = class {
   /* แถบหน้าตัวละคร: kind = hurt | cast   cls = right (แถบขวา) หรือ row0–row2 (ซ้อนกันตอนรวมพลัง) */
   cutin(u, kind, line, cls = '', ms = 1000) {
     const h = FP.h; if (!/^row[12]/.test(cls)) this.el.querySelectorAll('.hurtcut').forEach(x => x.remove());
-    const el = h('div', { class: `hurtcut ${kind} ${cls}`, 'data-who': FP.RIVAL?.[u.id]?.img || u.id, style: `--c:${FP.RIVAL?.[u.id]?.color || ''}`, 'aria-hidden': 'true' }, h('img', { src: `assets/${{ uncle: 'port_uncle', emcee: 'port_emcee', proctor: 'foe_proctor', lib: 'foe_lib' }[u.id] || `${kind}_${FP.RIVAL?.[u.id]?.img || u.id}`}.webp`, alt: '', draggable: 'false' }), h('p', {}, h('b', {}, u.name), line));
+    const bf = kind === 'cast' && u.side === 'ally' && u.bt > 0 && FP.BEYE[u.id], el = h('div', { class: `hurtcut ${kind} ${cls}`, 'data-who': FP.RIVAL?.[u.id]?.img || u.id, style: `--c:${bf ? FP.BURST[u.id].col : FP.RIVAL?.[u.id]?.color || ''}`, 'aria-hidden': 'true' }, h('img', { src: `assets/${{ uncle: 'port_uncle', emcee: 'port_emcee', proctor: 'foe_proctor', lib: 'foe_lib' }[u.id] || (bf ? 'burst_' + u.id : '') || `${kind}_${FP.RIVAL?.[u.id]?.img || u.id}`}.webp`, style: bf ? `--y:${bf[1]}` : null, alt: '', draggable: 'false' }), h('p', {}, h('b', {}, u.name), line));
     this.el.querySelector('.stage').append(el); setTimeout(() => el.remove(), ms);
   }
   /* ทีมห้องคิงใช้ท่า: ตัดเข้าหน้าครั้งแรกของแต่ละท่า (ตั้งคัตซีนเป็น "เต็มทุกครั้ง" จะเห็นทุกครั้ง) */
@@ -55,7 +55,7 @@ FP.BattleView = class {
   }
   pose(u, p) {
     const o = this.map.get(u); if (!o?.img) return; o.busy = !!p; p ||= u.hp <= 0 ? 'ko' : u.fx.sleep || u.fx.stun ? 'kneel' : u.fx.guard || u.guard ? 'charge' : u.hp < u.mhp * .3 ? 'weak' : 'idle';
-    if (o.img.dataset.pose === p) return; FP.Art.pose(o.img, u.id, p); o.el.classList.remove('swap'); void o.el.offsetWidth; o.el.classList.add('swap'); o.el.classList.toggle('lunge', p === 'strike');
+    const b = u.bt > 0; if (o.img.dataset.pose === (b ? 'b-' : '') + p) return; FP.Art.pose(o.img, u.id, p, b); o.el.classList.remove('swap'); void o.el.offsetWidth; o.el.classList.add('swap'); o.el.classList.toggle('lunge', p === 'strike');
   }
   syncAll() { for (const u of this.map.keys()) this.sync(u); }
   say(t) { this.msg.textContent = t; this.msg.classList.toggle('on', !!t); }
@@ -148,7 +148,7 @@ FP.BattleView = class {
   async rapid(b, q, i, hit, ok) {
     this.lock(); (this.rok ||= [])[b.turn.rapid - 1] = hit; this.mark(q, q.answer, 'right'); if (!hit && i != null) this.mark(q, i, 'wrong'); FP.sfx(hit ? 'ok' : 'buzz'); this.status(hit ? b.turn.of ? `มา! ขานครบแล้ว ${ok}/${b.turn.of}` : `ถูก! พลังท่าปิด ${ok}/3` : 'พลาดข้อนี้ ไปข้อต่อไป', hit ? 'good' : 'bad'); await FP.wait(hit ? 520 : 1000);
   }
-  async swap(b, out, u) { const o = this.map.get(out); FP.sfx('whoosh'); this.map.delete(out); o.el.replaceWith(this.unit(u)); this.say(`${out.name}ถอย ${u.name}ลงแทน!`); this.pop(u, 'เปลี่ยนตัว!', 'h'); for (const p in FP.POSE[u.id]) this.pre.push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); await FP.wait(700); this.say(''); }
+  async swap(b, out, u) { const o = this.map.get(out); FP.sfx('whoosh'); this.map.delete(out); o.el.replaceWith(this.unit(u)); this.say(`${out.name}ถอย ${u.name}ลงแทน!`); this.pop(u, 'เปลี่ยนตัว!', 'h'); for (const p in FP.POSE[u.id]) this.pre.push(Object.assign(new Image(), { src: `assets/pose_${u.id}_${p}.webp` })); if (FP.Burst.has(u.ref)) for (const s of FP.burstArt(u.id)) this.pre.push(Object.assign(new Image(), { src: s })); await FP.wait(700); this.say(''); }
   async spawn(b, u) { this.foes.append(this.unit(u)); this.map.get(u).el.classList.add('hit'); FP.sfx('crash'); await FP.wait(300); }
   async allyStart(b) { this.syncAll(); }
   async foeStart(b) { this.panel.replaceChildren(FP.h('p', { class: 'turn bad' }, b.asker.name + ' สวนกลับ')); await FP.wait(300); }

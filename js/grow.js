@@ -25,7 +25,7 @@ FP.Grow = {
   /* แขนง Burst: เปิดหลังผ่านบทเดี่ยวในด่าน 4 */
   burst(c, hit) {
     const h = FP.h, B = FP.BURST[c.id], U = FP.Burst; if (!B || (!c.bu && !FP.S.flags.act4)) return null;
-    return h('section', { class: 'gsec gburst', style: `--bc:${B.col}` }, h('h3', {}, 'Burst: ' + (c.bu ? B.name : '???')), h('p', { class: 'off' }, c.bu ? `แถบเต็มแล้วเปลี่ยนร่าง ${U.TURN + c.bu.long} ตา สกิลทุกท่าแรงขึ้นหนึ่งขั้น · ${B.eff} · ท่าปิด "${B.end}" ${B.fin}` : `ปลดล็อกจากบทเดี่ยวของ${c.name}`),
+    return h('section', { class: 'gsec gburst', style: `--bc:${B.col}` }, c.bu ? h('img', { class: 'gbimg', src: `assets/burst_${c.id}.webp`, alt: `${c.name}ในร่าง Burst`, draggable: 'false' }) : null, h('h3', {}, 'Burst: ' + (c.bu ? B.name : '???')), h('p', { class: 'off' }, c.bu ? `แถบเต็มแล้วเปลี่ยนร่าง ${U.TURN + c.bu.long} ตา สกิลทุกท่าแรงขึ้นหนึ่งขั้น · ${B.eff} · ท่าปิด "${B.end}" ${B.fin}` : `ปลดล็อกจากบทเดี่ยวของ${c.name}`),
       c.bu ? h('div', { class: 'gcards' }, Object.entries(U.UP).map(([k, [name, desc]]) => { const r = c.bu[k], n = U.next(c, k), label = !n ? 'เต็มขั้นแล้ว' : c.lv < n.lv ? `ต้อง Lv ${n.lv}` : `เพิ่มเป็นขั้น ${n.r} · ${n.cost} แต้ม`;
         return h('div', { class: 'gcard' + (r ? ' on' : '') }, h('h4', {}, name), h('span', { class: 'pips', role: 'img', 'aria-label': `ขั้น ${r} จาก 2` }, [0, 1].map(i => h('i', { class: i < r ? 'on' : '' }))), h('p', {}, desc), n ? h('button', { id: 'gb-' + k, class: n.ok ? 'main' : '', disabled: !n.ok, 'aria-label': `${name} ${label}`, onclick: hit(() => U.learn(c, k), 'gb-' + k) }, label) : h('p', { class: 'done' }, label)); })) : null);
   },

@@ -165,14 +165,14 @@ class Stage {
   }
   /* cfg: {me:'hero', team:[...], foes:[...], bg} จัดวางตามจอแนวนอนหรือแนวตั้ง */
   async cast(cfg) {
-    this.clear(); const tall = this.H > this.W, A = 'assets/';
-    await Promise.all([load('fx/tex.webp'), load(A + cfg.bg + '.webp'), ...cfg.team.flatMap(u => Object.keys(FP.POSE[u]).filter(p => p !== 'hit').map(p => load(`${A}pose_${u}_${p}.webp`))), load(`${A}cast_${cfg.me}.webp`), ...(cfg.ports ? cfg.team.map(u => load(`${A}cast_${u}.webp`)) : []), ...(cfg.sum ? FP.sumSrc(cfg.sum).map(load) : []), ...(cfg.objs || []).map(n => load(`${A}${n}.webp`)), ...cfg.foes.map(f => load(`${A}foe_${f}.webp`)), document.fonts?.load(`700 40px Kanit`, 'กA')].map(p => Promise.resolve(p)));
-    this.bg = A + cfg.bg + '.webp'; this.port = `${A}cast_${cfg.me}.webp`; this.who = cfg.me;
+    this.clear(); const tall = this.H > this.W, A = 'assets/', bf = FP.FXBF = this.bf = new Set((cfg.burst || []).filter(u => FP.BPOSE[u])); // ใครอยู่ในร่าง Burst
+    await Promise.all([load('fx/tex.webp'), load(A + cfg.bg + '.webp'), ...cfg.team.flatMap(u => Object.keys(FP.POSE[u]).filter(p => p !== 'hit').map(p => load(`${A}pose_${u}_${p}.webp`))), load(`${A}cast_${cfg.me}.webp`), ...[...new Set([...bf, ...(cfg.form ? [cfg.me] : [])])].flatMap(FP.burstArt).map(load), ...(cfg.cut ? [load(`${A}bcut_${cfg.me}.webp`)] : []), ...(cfg.ports ? cfg.team.map(u => load(`${A}cast_${u}.webp`)) : []), ...(cfg.sum ? FP.sumSrc(cfg.sum).map(load) : []), ...(cfg.objs || []).map(n => load(`${A}${n}.webp`)), ...cfg.foes.map(f => load(`${A}foe_${f}.webp`)), document.fonts?.load(`700 40px Kanit`, 'กA')].map(p => Promise.resolve(p)));
+    this.bg = A + cfg.bg + '.webp'; this.port = `${A}${bf.has(cfg.me) ? 'burst' : 'cast'}_${cfg.me}.webp`; this.who = cfg.me; this.eye = bf.has(cfg.me) ? FP.BEYE[cfg.me] : FP.FXEYE[cfg.me];
     const un = (src, side, x, y, h, name) => { const i = Img[src].i, u = { src, side, x, y, h, w: h * i.width / i.height, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, a: 1, tint: null, ta: 0, aura: null, aa: 0, split: 0, jit: 0, ghost: [], name, ph: rnd(6), get cx() { return this.x + this.ox; }, get cy() { return this.y + this.oy - this.h * .5; }, get top() { return this.y + this.oy - this.h; }, get fy() { return this.y + this.oy; } }; this.units.push(u); return u; };
     const n = cfg.foes.length, fp = tall ? (n > 1 ? [[330, 480, 205], [130, 440, 180], [540, 440, 180]] : [[270, 500, 320]]) : n > 1 ? [[350, 590, 250], [150, 540, 215], [555, 540, 215]] : [[330, 600, 350]];
     this.foes = cfg.foes.map((f, i) => un(`${A}foe_${f}.webp`, 'foe', ...fp[i], f));
     const tp = tall ? [[420, 900, 290], [535, 850, 235], [612, 910, 255], [670, 855, 230], [330, 850, 225]] : [[890, 650, 330], [1020, 590, 275], [1110, 655, 300], [1205, 595, 275], [785, 590, 262]], order = [cfg.me, ...cfg.team.filter(u => u !== cfg.me)];
-    this.team = order.map((u, i) => un(`${A}pose_${u}_idle.webp`, 'ally', ...tp[i], u)); this.me = this.team[0]; this.foe = this.foes[0]; this.ally = this.team[2] || this.me;
+    this.team = order.map((u, i) => un(`${A}pose_${u}_idle.webp`, 'ally', ...tp[i], u)); for (const u of this.team) if (bf.has(u.name)) { u.bf = true; this.pose(u); } this.me = this.team[0]; this.foe = this.foes[0]; this.ally = this.team[2] || this.me;
     this.mid = { x: this.foe.x, y: this.foe.y, cy: this.foe.y - this.foe.h * .5 }; this.tm = { x: this.team.reduce((s, u) => s + u.x, 0) / this.team.length, y: Math.max(...this.team.map(u => u.y)) - 20 }; this.fl = this.foe.y; // แนวพื้นฝั่งศัตรู
     this.u = tall ? .78 : 1; // ตัวคูณขนาดเอฟเฟกต์
   }
@@ -227,7 +227,7 @@ class Stage {
   dash(u, x, y, d = .18) { const a = u.ox, b = u.oy; this.snd('whoosh', .6); if (x === u.x && y === u.y) this.pose(u); else { this.pose(u, 'wind'); this.at(d * .7, () => this.pose(u, 'strike')); } this.tw(d, p => { u.ox = lerp(a, x - u.x, p); u.oy = lerp(b, y - u.y, p); }, 'out3'); this.emit(d, 50, () => u.ghost.push({ x: u.ox, y: u.oy, t: 0 })); }
   back0(u, d = .28) { this.dash(u, u.x, u.y, d); }
   /* ท่าของฝ่ายเรา: เปลี่ยนภาพแล้วยืดหดเล็กน้อยให้รู้สึกถึงน้ำหนัก  hold = กลับท่าพักเองเมื่อครบเวลา */
-  pose(u, p, hold) { if (!u || u.side !== 'ally') return; p ||= u.base || 'idle'; if (u.pose !== p) { u.pose = p; u.pt = this.t; u.src = `assets/pose_${u.name}_${p}.webp`; u.pm = FP.POSE[u.name][p]; } const id = u.pid = (u.pid || 0) + 1; if (hold) this.at(hold, () => { if (u.pid === id) this.pose(u); }); }
+  pose(u, p, hold) { if (!u || u.side !== 'ally') return; p ||= u.base || 'idle'; if (u.pose !== p) { u.pose = p; u.pt = this.t; [u.src, u.pm] = FP.poseSrc(u.name, p, u.bf); } const id = u.pid = (u.pid || 0) + 1; if (hold) this.at(hold, () => { if (u.pid === id) this.pose(u); }); }
   /* --- วาด 1 เฟรม --- */
   step(dt) {
     if (this.rateT > 0) { this.rateT -= dt; dt *= this.rate; } this.t += dt; this.shk.t += dt;

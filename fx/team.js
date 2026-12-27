@@ -24,11 +24,11 @@ const grad = (c, S, st) => { const g = c.createLinearGradient(0, 0, 0, S.H); st.
 const jolt = (c, t, at, a) => { const q = t - at; if (q > 0 && q < .4) c.translate(Math.sin(q * 93) * a * (1 - q / .4), Math.cos(q * 79) * a * (1 - q / .4)); };
 /* ตัวละครในฉากเต็มจอ  y = พื้น  h = ความสูงท่ายืน */
 const man = (c, n, pose, x, y, h, o = {}) => {
-  const s = `assets/pose_${n}_${pose}.webp`, im = Img[s]?.i, m = FP.POSE[n][pose]; if (!im) return; const w = m[0] * h, k = m[1] * h; c.save(); c.translate(x, y); if (o.r) c.rotate(o.r); if (o.flip) c.scale(-1, 1); c.globalAlpha *= o.a ?? 1; const X = (.5 - m[2]) * w;
+  const [s, m] = FP.poseSrc(n, pose, o.b ?? FP.FXBF?.has(n)), im = Img[s]?.i; if (!im) return; const w = m[0] * h, k = m[1] * h; c.save(); c.translate(x, y); if (o.r) c.rotate(o.r); if (o.flip) c.scale(-1, 1); c.globalAlpha *= o.a ?? 1; const X = (.5 - m[2]) * w;
   if (o.aura) add2(c, () => { const v = tinted(s, o.aura); D.img(c, v, X, -k / 2, w * 1.1, k * 1.08, 0, .5); D.img(c, v, X, -k / 2, w * 1.2, k * 1.15, 0, .22); });
   D.img(c, im, X, -k / 2, w, k); if (o.tint) D.img(c, tinted(s, o.tint), X, -k / 2, w, k, 0, o.ta ?? .5); c.restore();
 };
-const face = (c, S, n, x, y, w) => { const im = Img[`assets/cast_${n}.webp`]?.i, [ex, ey] = FP.FXEYE[n]; if (!im) return; const h = w * im.height / im.width; D.img(c, im, x + w * (.5 - ex), y + h * (.5 - ey), w, h); };
+const face = (c, S, n, x, y, w, b = S.bf?.has(n)) => { const im = Img[`assets/${b ? 'burst' : 'cast'}_${n}.webp`]?.i, [ex, ey] = (b ? FP.BEYE : FP.FXEYE)[n]; if (!im) return; const h = w * im.height / im.width; D.img(c, im, x + w * (.5 - ex), y + h * (.5 - ey), w, h); };
 const path = (c, P) => { c.beginPath(); P.forEach((a, i) => i ? c.lineTo(...a) : c.moveTo(...a)); c.closePath(); };
 /* ตัวหนังสือกระแทกลงมาแล้วพอดีความกว้างจอ */
 const slam = (c, S, s, y, size, t, c1, c2, max = .94, r = 0) => { if (t < 0) return; const v = text(s, size, c1, c2), k = Math.min(S.u * 1.15, S.W * max / (v.width - size * .8)) * (t < .22 ? 2.6 - 1.6 * E.out5(clamp(t / .22)) : 1 + t * .02); D.img(c, v, S.W / 2, y, v.width * k, v.height * k, r, clamp(t * 10)); };

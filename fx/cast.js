@@ -20,7 +20,7 @@ const portrait = (c, S, F, x, y, h, t, a = 1) => { const im = Img[S.port].i, w =
 const bandIn = (p, a = .13, b = .86) => p < a ? E.out5(p / a) : p > b ? 1 - E.in3((p - b) / (1 - b)) : 1;
 
 P.cutBand = function (F, sk, spec, d, big) {
-  const { W, H } = this, tall = H > W, bh = H * (tall ? (big ? .46 : .38) : big ? .66 : .54), [ex, ey] = EYE[this.who];
+  const { W, H } = this, tall = H > W, bh = H * (tall ? (big ? .46 : .38) : big ? .66 : .54), [ex, ey] = this.eye;
   this.top(d, (c, p, t) => {
     const q = bandIn(p), out = p > .86; c.save(); c.globalAlpha = .55 * q; c.fillStyle = '#05020c'; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
     c.translate(W / 2 + (out ? -1 : 1) * (1 - q) * W * 1.3, H * (tall ? .42 : .49)); c.rotate(-.085); c.save();
@@ -39,7 +39,7 @@ P.cutBand = function (F, sk, spec, d, big) {
 };
 /* ท่าไม้ตาย: แถบดวงตา แล้วระเบิดเป็นเต็มจอ */
 P.cutFull = function (F, sk, spec, d1, d2) {
-  const { W, H } = this, tall = H > W, [ex, ey] = EYE[this.who];
+  const { W, H } = this, tall = H > W, [ex, ey] = this.eye;
   this.top(d1, (c, p, t) => {
     const q = E.out5(clamp(p * 5)), bh = H * .2 * q * (p > .85 ? 1 + (p - .85) * 26 : 1); c.fillStyle = '#05020c'; c.globalAlpha = .82; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.beginPath(); c.rect(0, H / 2 - bh / 2, W, bh); c.clip();
     const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, F.col); g.addColorStop(.5, F.deep); g.addColorStop(1, F.col); c.fillStyle = g; c.fillRect(0, 0, W, H); speed(c, W, H, t, F.hi, 30, 1);
