@@ -65,8 +65,8 @@ P.script = function (sk, spec, mode = 'full') {
   this.tw(.25, p => this.box = p); this.dark(.6, F.deep, .3); this.to(me.cx, me.cy - 10, full ? 1.6 : 1.2, full ? .55 : .3, 'out3'); this.snd('charge', .8);
   this.pose(me, 'charge'); this.tw(T, p => { me.aa = p; me.oy = -16 * p * this.u; }, 'out3');
   const C = full && !own ? (tier === 3 ? .75 + 1.75 : tier === 2 ? 1.5 : 1.3) : 0, go = T + C;
-  this.backG(go + .5, (c, p, t) => { const q = E.back(clamp(t * 2.4)), a = clamp((go + .5 - t) * 3); D.sigil(c, sk.fac, me.x, me.y - 6, 185 * this.u * q, t * 1.3, .3, a); D.glow(c, me.x, me.y, 120 * this.u * q, F.col, .55 * a, .3); });
-  if (tier > 1) this.backG(T + .2, (c, p, t) => D.sigil(c, sk.fac, me.cx, me.cy, 190 * this.u * E.back(clamp(t * 1.8)), -t * 1.1, 1, .7));
+  if (!spec.nosig) this.backG(go + .5, (c, p, t) => { const q = E.back(clamp(t * 2.4)), a = clamp((go + .5 - t) * 3); D.sigil(c, sk.fac, me.x, me.y - 6, 185 * this.u * q, t * 1.3, .3, a); D.glow(c, me.x, me.y, 120 * this.u * q, F.col, .55 * a, .3); });
+  if (tier > 1 && !spec.nosig) this.backG(T + .2, (c, p, t) => D.sigil(c, sk.fac, me.cx, me.cy, 190 * this.u * E.back(clamp(t * 1.8)), -t * 1.1, 1, .7));
   this.emit(T, 60, () => { const a = rnd(TAU), r = rnd(190, 330) * this.u, k = rnd(.35, .55); this.p({ x: me.cx + Math.cos(a) * r, y: me.cy + Math.sin(a) * r, vx: -Math.cos(a) * r / k, vy: -Math.sin(a) * r / k, tex: 'trace_06', asp: .16, rot: a + Math.PI / 2, col: pick([F.col, F.hi]), s0: 80 * this.u, s1: 20, life: k }); });
   AURA[sk.fac](this, T);
   if (own) ; else if (full) this.at(T - .1, () => { if (tier === 3) { this.snd('whoosh'); this.cutFull(F, sk, spec, .85, 1.75); } else { this.snd('cut'); this.cutBand(F, sk, spec, C + .15, tier === 2); } });
