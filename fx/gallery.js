@@ -22,7 +22,7 @@ async function play() {
 function stop() { run++; st.all = false; }
 const tab = s => s.who ? 'burst' : s.n ? 'team' : s.fac;
 function pick(id, go, top) {
-  st.id = id; const s = sk(); if (st.fac !== tab(s)) { st.fac = tab(s); tabs(); list(); } document.documentElement.style.setProperty('--fac', FAC[s.fac].hi);
+  st.id = id; const s = sk(); if (st.fac !== tab(s) && !(st.fac === 'job' && s.job)) { st.fac = tab(s); tabs(); list(); } document.documentElement.style.setProperty('--fac', FAC[s.fac].hi);
   $('poster').src = `fx/th/${id}.webp`; $('poster').hidden = false; $('cv').setAttribute('aria-label', 'คัตซีนสกิล ' + s.name); $('big').textContent = 'เล่น'; $('big').hidden = false; $('prog').style.width = 0;
   for (const c of document.querySelectorAll('.card')) c.setAttribute('aria-current', String(c.dataset.id === id)); info(); ctl();
   if (top) $('stage').scrollIntoView({ block: 'nearest', behavior: S.calm ? 'auto' : 'smooth' }); if (go) play();
@@ -42,9 +42,9 @@ function ctl() {
     h('div', {}, b('เสียง', Snd.on, () => { Snd.on = !Snd.on; ctl(); }), b('ช้า', st.slow, () => { st.slow = !st.slow; ctl(); }), b('ลดแสงวาบ', S.calm, () => { S.calm = !S.calm; ctl(); }), b(st.all ? 'หยุดเล่นต่อเนื่อง' : 'เล่นทุกท่าต่อเนื่อง', st.all, () => { st.all = !st.all; ctl(); if (st.all) play(); }),
       $('stage').requestFullscreen ? b('เต็มจอ', null, async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('stage').requestFullscreen(); } catch (e) { /* เบราว์เซอร์ไม่อนุญาต */ } }) : null));
 }
-function tabs() { $('tabs').replaceChildren(...Object.entries(FP.FACULTIES).map(([k, f]) => h('button', { 'aria-pressed': String(k === st.fac), onclick: () => { stop(); pick(L.find(s => s.fac === k).id); } }, h('img', { src: `assets/fac_${k}.webp`, alt: '' }), f.name)), h('button', { 'aria-pressed': String(st.fac === 'team'), onclick: () => { stop(); pick('tag'); } }, 'ท่ารวมทีม'), h('button', { 'aria-pressed': String(st.fac === 'burst'), onclick: () => { stop(); pick('bt_hero'); } }, 'Burst')); }
+function tabs() { $('tabs').replaceChildren(...Object.entries(FP.FACULTIES).map(([k, f]) => h('button', { 'aria-pressed': String(k === st.fac), onclick: () => { stop(); pick(L.find(s => s.fac === k).id); } }, h('img', { src: `assets/fac_${k}.webp`, alt: '' }), f.name)), h('button', { 'aria-pressed': String(st.fac === 'job'), onclick: () => { stop(); st.fac = 'job'; tabs(); list(); pick('md21'); } }, 'รวมอัญเชิญ'), h('button', { 'aria-pressed': String(st.fac === 'team'), onclick: () => { stop(); pick('tag'); } }, 'ท่ารวมทีม'), h('button', { 'aria-pressed': String(st.fac === 'burst'), onclick: () => { stop(); pick('bt_hero'); } }, 'Burst')); }
 function list() {
-  const G = new Map(); for (const s of L) if (tab(s) === st.fac) G.set(s.line, [...(G.get(s.line) || []), s]);
+  const G = new Map(); for (const s of L) if (st.fac === 'job' ? s.job : tab(s) === st.fac) { const k = st.fac === 'job' ? FP.FACULTIES[s.fac].name : s.line; G.set(k, [...(G.get(k) || []), s]); }
   $('list').replaceChildren(...[...G].flatMap(([n, a]) => [h('h3', {}, n), h('div', { class: 'cards' }, ...a.map(s => h('button', { class: 'card', 'data-id': s.id, onclick: () => { st.all = false; pick(s.id, 1, 1); } }, h('img', { src: `fx/th/${s.id}.webp`, alt: '', loading: 'lazy', width: 480, height: 270 }), h('div', {}, h('b', {}, s.name), h('small', {}, s.n ? s.n + ' คน' : s.lv >= 5 ? 'ท่าไม้ตาย Lv ' + s.lv : 'Lv ' + s.lv), h('p', {}, FP.SKFX[s.id].idea)))))])); mark();
 }
 function mark() {
