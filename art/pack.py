@@ -22,6 +22,5 @@ for id, f in sorted(src.items()):
     if g == 'map': im.thumbnail((308, 308), Image.LANCZOS)
     if g in MAX: im.thumbnail(MAX[g], Image.LANCZOS)
     save(im, id, 82 if g in ('cg', 'bg') else 86)
-    if g == 'foe': m = im.copy(); m.thumbnail((224, 224), Image.LANCZOS); save(m, 'm' + id)
 open(os.path.join(H, '..', 'js', 'artready.js'), 'w').write('/* สร้างโดย art/pack.py: รหัสภาพ → ไฟล์ใน assets/ */\nFP.ART_READY = ' + json.dumps(ids, ensure_ascii=False, indent=0).replace('\n', ' ') + ';\n')
 print(len(ids), 'files', sum(os.path.getsize(os.path.join(A, x)) for x in ids.values()) // 1024, 'KB')

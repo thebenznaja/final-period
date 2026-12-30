@@ -144,7 +144,7 @@ Object.assign(FP.MAPS, {
     '#..s.................#',
     '##########a###########'],
     ents: { a: door('x4', 'b', 'down', { label: 'ใต้อัฒจันทร์' }), k: { type: 'npc', who: 'coach', name: 'โค้ชเส้นชัย', scene: 'a4coach', unless: 'beat4', reach: 2 }, s: { type: 'save', name: 'ถังน้ำข้างลู่' }, u: { type: 'chest', item: 'balm', n: 2 }, 1: { type: 'trigger', scene: 'a4coach', once: 'beat4' } } },
-  xbell: { name: 'ลานกริ่ง', lv: 16, floor: 1, theme: 'roof', night: 1, bg: 'bg_bridge', rows: [
+  xbell: { name: 'ลานกริ่ง', lv: 16, floor: 1, theme: 'roof', night: 1, bg: 'bg_bell', rows: [
     '##################',
     '#P..............P#',
     '#......n.........#',

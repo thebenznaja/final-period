@@ -4,7 +4,7 @@
 const D = FP.FXD, E = FP.FXE, { clamp, lerp, rnd, pick, TAU, FAC, text, icon, tinted, Img, tex } = FP.FXU, X = FP.SKFX, UP = -Math.PI / 2;
 const RISE = 2.7, CUT = 1.3;
 /* คนที่มีภาพเต็มตัวไว้ใช้ตอนโจมตี */
-FP.SUMFULL = ['khanom', 'pele', 'phu', 'shake', 'einstein', 'darwin', 'night', 'hippo', 'beet', 'toon'];
+FP.SUMFULL = ['khanom', 'pele', 'phu', 'shake', 'einstein', 'darwin', 'night', 'hippo', 'beet', 'toon', 'tesla', 'vinci', 'buakaw', 'homer', 'curie', 'pasteur', 'wright', 'mozart'];
 FP.sumSrc = n => [`assets/sum_${n}.webp`, ...(FP.SUMFULL.includes(n) ? [`assets/sum_${n}_full.webp`] : [])];
 const hits = (S, arr, n, o) => arr.forEach((f, i) => S.at(i * .05, () => S.hit(f, Math.round(n * rnd(.93, 1.07)), o)));
 /* ร่างอัญเชิญ: f.front = อยู่หน้าทุกคน (ตอนเปิดตัว) */

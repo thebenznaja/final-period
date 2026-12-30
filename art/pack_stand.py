@@ -15,13 +15,11 @@ made = []
 for n, (b, c) in {**{'foe_' + k: ('foe_' + v[0], v[1]) for k, v in FOE.items()}, **PIC}.items():
     if src(n): continue
     tint(b, c, .62).save(f'{A}/{n}.webp', quality=84, method=5); made.append(n)
-for n in list(made):
-    if n.startswith('foe_'): i = Image.open(f'{A}/{n}.webp'); i.thumbnail((170, 170), Image.LANCZOS); i.save(f'{A}/m{n}.webp', quality=86); made.append('m' + n)
 i = Image.open(f'{A}/pose_rice_charge.webp').convert('RGBA').transpose(Image.FLIP_LEFT_RIGHT); i.save(f'{A}/foe_ricefoe.webp', quality=88, method=5); made.append('foe_ricefoe')
 Image.open(f'{A}/foe_proctor.webp').save(f'{A}/foe_exam6.webp', quality=86, method=5); made.append('foe_exam6')
 # บุคคลที่ยังไม่มีภาพ: เงาแสงสีคณะ ยืมรูปทรงจากคนในคณะเดียวกัน ไม่ใช้หน้าคนอื่น
 for n, (b, c) in {'buakaw': ('khanom', (255, 120, 80)), 'homer': ('phu', (255, 205, 120)), 'curie': ('darwin', (110, 240, 180)), 'pasteur': ('hippo', (255, 150, 170)), 'wright': ('vinci', (110, 220, 215)), 'mozart': ('beet', (200, 160, 255))}.items():
-    if src('sum_' + n) or src(f'sum_{n}_full'): continue
+    if src('sum_' + n): continue
     f = f'{A}/sum_{b}_full.webp'; f = f if os.path.exists(f) else f'{A}/sum_{b}.webp'; a = np.asarray(Image.open(f).convert('RGBA')).astype(float); g = a[..., :3].mean(-1) / 255; y = np.linspace(0, 1, a.shape[0])[:, None]
     e = Image.fromarray(a[..., 3].astype('uint8')); rim = np.clip(a[..., 3] - np.asarray(e.filter(ImageFilter.GaussianBlur(9))).astype(float), 0, 255) / 128; k = .22 + .3 * g + .3 * y; o = np.dstack([np.clip(k * v + rim * 235, 0, 255) for v in c] + [a[..., 3] * .92])
     Image.fromarray(o.astype('uint8')).save(f'{A}/sum_{n}.webp', quality=86, method=5); made.append('sum_' + n)

@@ -214,5 +214,5 @@ FP.riceFoe = function (honest) {
 };
 if (FP.ART) {
   const R = (id, name, pr = 2) => { FP.ART[id] ||= { g: 'act4', id, name, desc: '', pr }; };
-  for (const [id, n] of [['cg_24', 'สะพานหัก'], ['cg_25', 'ห้อง 3,652'], ['cg_26', 'ลู่วิ่งไม่มีปลาย'], ['cg_27', 'เสียงแรกของใบบัว'], ['cg_28', 'กรอบรูปสุดท้าย'], ['cg_29', 'ตื่น'], ['cg_30', 'อาคาร 6 ผุดขึ้น'], ['cg_31', 'ประตูปิด'], ['bg_bridge', 'สะพานอาคาร 3–4'], ['bg_track', 'ลู่วิ่ง'], ['foe_ricefoe', 'ข้าวหอม']]) R(id, n); FP.ART.port_young ||= FP.ART.port_prae;
+  for (const [id, n] of [['cg_24', 'สะพานหัก'], ['cg_25', 'ห้อง 3,652'], ['cg_26', 'ลู่วิ่งไม่มีปลาย'], ['cg_27', 'เสียงแรกของใบบัว'], ['cg_28', 'กรอบรูปสุดท้าย'], ['cg_29', 'ตื่น'], ['cg_30', 'อาคาร 6 ผุดขึ้น'], ['cg_31', 'ประตูปิด'], ['bg_bridge', 'สะพานอาคาร 3–4'], ['bg_track', 'ลู่วิ่ง'], ['bg_bell', 'ลานกริ่ง'], ['foe_ricefoe', 'ข้าวหอม']]) R(id, n); FP.ART.port_young ||= FP.ART.port_prae; FP.ART_READY.port_young = FP.ART_READY.port_prae;
 }
