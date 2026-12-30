@@ -210,8 +210,11 @@ FP.Char = {
 
 FP.ITEMS = {
   bread:  { name: 'ขนมปังสังขยา', price: 20, t: 'ally', hp: 70, desc: 'ฟื้นเลือด 70' },
+  bento:  { name: 'ข้าวกล่องลุงชม', price: 70, from: 'cleared', t: 'ally', hp: 200, desc: 'ฟื้นเลือด 200' },
   tea:    { name: 'ชาเย็นใส่ถุง', price: 30, t: 'ally', mp: 30, desc: 'ฟื้นสมาธิ 30' },
+  cocoa:  { name: 'โกโก้ร้อน', price: 90, from: 'cleared2', t: 'ally', mp: 80, desc: 'ฟื้นสมาธิ 80' },
   balm:   { name: 'ยาดม', price: 60, t: 'dead', revive: .4, desc: 'ปลุกเพื่อนที่ล้มให้ลุกขึ้นมา' },
+  smelling: { name: 'ยาหม่องตราลุงชม', price: 160, from: 'cleared3', t: 'dead', revive: 1, desc: 'ปลุกเพื่อนที่ล้มให้ลุกขึ้นมาเต็มเลือด' },
   eraser: { name: 'ยางลบวิเศษ', price: 40, t: 'quiz', desc: 'ใช้ตอนตอบคำถาม ลบตัวเลือกผิด 2 ข้อ' },
 };
 FP.EQUIPS = {
@@ -219,6 +222,12 @@ FP.EQUIPS = {
   pen:    { name: 'ปากกาหมึกซึม', price: 120, st: { mag: 5 }, desc: 'เวท +5' },
   jacket: { name: 'เสื้อวอร์มเก่า', price: 100, st: { def: 4, hp: 18 }, desc: 'อึด +4 เลือด +18' },
   glasses:{ name: 'แว่นกรอบหนา', price: 110, st: { wit: 5, res: 3 }, desc: 'ไหวพริบ +5 จิต +3' },
+  bat:    { name: 'ไม้เบสบอลชมรม', price: 380, from: 'cleared', st: { str: 9, hp: 10 }, desc: 'พละ +9 เลือด +10' },
+  brush:  { name: 'พู่กันหัวหน้าชมรม', price: 380, from: 'cleared', st: { mag: 9, mp: 8 }, desc: 'เวท +9 สมาธิ +8' },
+  apron:  { name: 'เสื้อกาวน์กันกรด', price: 420, from: 'cleared2', st: { hp: 40, def: 7, res: 4 }, desc: 'เลือด +40 อึด +7 จิต +4' },
+  watch:  { name: 'นาฬิกาจับเวลา', price: 420, from: 'cleared2', st: { wit: 9, mp: 14 }, desc: 'ไหวพริบ +9 สมาธิ +14' },
+  medal:  { name: 'เหรียญกีฬาสี', price: 780, from: 'cleared3', st: { str: 12, hp: 30, def: 4 }, desc: 'พละ +12 เลือด +30 อึด +4' },
+  fpen:   { name: 'ปากกาเซ็นชื่อสีทอง', price: 780, from: 'cleared3', st: { mag: 12, mp: 24, res: 4 }, desc: 'เวท +12 สมาธิ +24 จิต +4' },
   bead:   { name: 'สร้อยลูกปัดเพื่อน', price: 110, st: { res: 4, mp: 12 }, desc: 'จิต +4 สมาธิ +12' },
   badge:  { name: 'เข็มหัวหน้าห้อง', price: 160, st: { hp: 10, str: 2, mag: 2, def: 2, res: 2, wit: 2 }, desc: 'ทุกค่า +2 เลือด +10' },
 };

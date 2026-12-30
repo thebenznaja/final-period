@@ -59,7 +59,7 @@ FP.ART_GROUPS = [
 
 FP.Art = {
   cache: {},
-  load() { for (const id in FP.ART_READY) { const im = new Image(); im.src = 'assets/' + FP.ART_READY[id]; this.cache[id] = im; } },
+  load() { for (const id in FP.ART_READY) { const im = new Image(); if (!/^(ui_|cg_0[1-3]|map_hero|tile_)/.test(id)) im.fetchPriority = 'low'; im.src = 'assets/' + FP.ART_READY[id]; this.cache[id] = im; } },
   /* mfoe_ = มอนสเตอร์ย่อส่วนบนแผนที่ ย่อจากภาพ foe_ ครั้งเดียวแล้วเก็บไว้ */
   mini(id) { if (this.cache[id]) return this.cache[id]; const f = this.img(id.slice(1)); if (!f) return null; let s = f, w = f.naturalWidth, h = f.naturalHeight; const k = Math.min(1, 224 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k); do { w = Math.max(W, w >> 1); h = Math.max(H, h >> 1); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, w, h); s = c; } while (w > W || h > H); return this.cache[id] = s; },
   img(id) { if (id?.startsWith('mfoe_')) return this.mini(id); const i = this.cache[id]; return i && i.complete && i.naturalWidth ? i : null; },

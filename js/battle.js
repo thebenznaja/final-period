@@ -374,7 +374,7 @@ FP.Battle = class {
       if (x.m.gimmick === 'run') n *= this.caught > 0 ? 1.35 : .4;
       if (x.m.gimmick === 'count') n *= this.listed?.has(u.id) ? 1.1 : .4;
       if (x.m.gimmick === 'smile') n *= [0, .65, .85, 1.25][this.phase];
-    } else n *= FP.DIFF[this.diff].dmg * (1 + .1 * (this.sulk || 0));
+    } else n *= (this.solo ? .7 : 1) * FP.DIFF[this.diff].dmg * (1 + .1 * (this.sulk || 0));
     n = Math.max(1, Math.round(n)); if (this.floor(x)) n = Math.min(n, x.hp + x.shield - this.floor(x));
     const abs = Math.min(x.shield, n); x.shield -= abs; n -= abs;
     x.hp = Math.max(0, x.hp - n);

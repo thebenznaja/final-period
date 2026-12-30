@@ -101,10 +101,10 @@ Object.assign(FP.MAPS, {
     '#................#',
     'a....s......t....b',
     '#................#',
-    '#.......u........#',
+    '#.......u....v...#',
     '#P..............P#',
     '########c#########'],
-    ents: { a: sign('อาคาร 3 ห้องทดลอง', 'a4go3'), b: sign('อาคาร 4 โรงยิม', 'a4go4'), c: door('xbell', 'a', 'down', { label: 'ลานกริ่งหน้าโรงยิม', need: 'bothBeat', lock: 'a4bellLock' }), d: sign('ทางกลับอาคาร 1', 'toB1'), e: sign('บันไดขึ้นดาดฟ้า', 'toRoof'), s: { type: 'save', name: 'เตียงพยาบาลห้าเตียง' }, t: sign('กระดานแบ่งทีม', 'a4split'), u: { type: 'chest', item: 'balm', n: 3 } } },
+    ents: { v: { type: 'sign', name: 'รถเข็นสหกรณ์', scene: 'cart' }, a: sign('อาคาร 3 ห้องทดลอง', 'a4go3'), b: sign('อาคาร 4 โรงยิม', 'a4go4'), c: door('xbell', 'a', 'down', { label: 'ลานกริ่งหน้าโรงยิม', need: 'bothBeat', lock: 'a4bellLock' }), d: sign('ทางกลับอาคาร 1', 'toB1'), e: sign('บันไดขึ้นดาดฟ้า', 'toRoof'), s: { type: 'save', name: 'เตียงพยาบาลห้าเตียง' }, t: sign('กระดานแบ่งทีม', 'a4split'), u: { type: 'chest', item: 'balm', n: 3 } } },
   x3: { name: 'อาคาร 3 ทางเดินนาฬิกา', lv: 15, floor: 3, theme: 'hall', night: 1, bg: 'bg_lab', rows: [
     '#######################b##',
     '#P.......P........P.....P#',

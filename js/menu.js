@@ -40,7 +40,7 @@ FP.Menu = {
   up(redo) { return FP.Grow.body(redo); },
   items(redo) {
     const h = FP.h, S = FP.S;
-    const rows = Object.entries(FP.ITEMS).map(([k, it]) => h('div', { class: 'irow' }, h('div', {}, h('b', {}, `${it.name} ×${S.bag[k] || 0}`), h('span', {}, it.desc)),
+    const rows = Object.entries(FP.ITEMS).filter(([k, it]) => !it.from || S.bag[k] || S.flags[it.from]).map(([k, it]) => h('div', { class: 'irow' }, h('div', {}, h('b', {}, `${it.name} ×${S.bag[k] || 0}`), h('span', {}, it.desc)),
       it.t === 'quiz' ? null : h('button', { disabled: !(S.bag[k] > 0), onclick: async () => {
         const L = S.party.filter(c => it.t === 'dead' ? c.hp <= 0 : c.hp > 0); if (!L.length) return FP.UI.toast('ยังไม่มีใครล้ม');
         const i = await FP.UI.ask('ใช้ ' + it.name, 'ใช้กับใคร', [...L.map(c => c.name), 'ยกเลิก'], L.length); if (i === L.length) return;
@@ -51,7 +51,7 @@ FP.Menu = {
   },
   gear(redo) {
     const h = FP.h, S = FP.S;
-    return [h('p', {}, 'ใส่ได้คนละ 1 ชิ้น'), ...S.party.map(c => h('div', { class: 'irow' }, h('div', {}, h('b', {}, c.name), h('span', {}, c.eq ? `${FP.EQUIPS[c.eq].name} (${FP.EQUIPS[c.eq].desc})` : 'ยังไม่ได้ใส่อะไร')),
+    return [h('p', {}, 'ใส่ได้คนละ 1 ชิ้น'), ...[...S.party, ...S.solo ? [] : S.bench || []].map(c => h('div', { class: 'irow' }, h('div', {}, h('b', {}, c.name), h('span', {}, c.eq ? `${FP.EQUIPS[c.eq].name} (${FP.EQUIPS[c.eq].desc})` : 'ยังไม่ได้ใส่อะไร')),
       h('button', { disabled: !c.eq && !S.gear.length, onclick: async () => {
         const L = [...new Set(S.gear)], i = await FP.UI.ask('อุปกรณ์ของ ' + c.name, 'เลือกชิ้นที่จะใส่', [...L.map(g => `${FP.EQUIPS[g].name} ${FP.EQUIPS[g].desc}`), c.eq ? 'ถอดออก' : 'ยกเลิก'], L.length);
         const old = c.eq; if (i === L.length && !old) return;
@@ -66,7 +66,7 @@ FP.Menu = {
   set(redo) {
     const h = FP.h, S = FP.S, pick = (name, cur, opts, fn) => h('fieldset', {}, h('legend', {}, name), opts.map(([v, l, d]) => h('button', { 'aria-pressed': String(v === cur), title: d, onclick: () => { fn(v); FP.saveSet(); FP.sfx('tap'); redo(); } }, l)));
     const out = [S ? pick('ความยากของคำถามและศัตรู', S.edu, Object.entries(FP.EDU).map(([k, d]) => [k, d.name, d.desc]), v => S.edu = v) : null, S ? h('p', {}, FP.EDU[S.edu].desc) : null, S ? pick('เวลาตอบ', S.diff, Object.entries(FP.DIFF).map(([k, d]) => [k, d.name, d.desc]), v => S.diff = v) : null, S ? h('p', {}, FP.DIFF[S.diff].desc) : null,
-      pick('เพลง', FP.Set.music, [[true, 'เปิด'], [false, 'ปิด']], v => FP.Set.music = v),
+      pick('เพลง', FP.Set.music, [[true, 'ดัง'], [.4, 'เบา'], [false, 'ปิด']], v => { FP.Set.music = v; FP.Music.duck(0); }),
       pick('เสียงเอฟเฟกต์', FP.Set.sound, [[true, 'เปิด'], [false, 'ปิด']], v => FP.Set.sound = v),
       pick('ความเร็วตัวหนังสือ', FP.Set.text, [[1.4, 'ช้า'], [1, 'ปกติ'], [.4, 'เร็ว'], [0, 'ทันที']], v => FP.Set.text = v),
       pick('ความเร็วฉากต่อสู้', FP.Set.speed, [[1, 'ปกติ'], [.55, 'เร็ว']], v => FP.Set.speed = v),
@@ -95,9 +95,9 @@ FP.Menu = {
   shop() {
     const S = FP.S, h = FP.h, el = h('div', { class: 'page menu', role: 'dialog', 'aria-label': 'สหกรณ์' }), body = h('div', { class: 'mbody' });
     const close = () => { FP.UI.pop(el); FP.save(); FP.HUD(); };
-    const gear = ['pen', 'ruler', 'jacket', 'glasses'];
+    const on = it => !it.from || S.flags[it.from], gear = ['pen', 'ruler', 'jacket', 'glasses', ...Object.keys(FP.EQUIPS).filter(k => FP.EQUIPS[k].from)].filter(k => on(FP.EQUIPS[k]));
     const draw = f => {
-      body.replaceChildren(h('p', {}, `มีเงิน ${S.coins} บาท`), ...Object.entries(FP.ITEMS).map(([k, it]) => row(it, S.bag[k] || 0, () => S.bag[k] = (S.bag[k] || 0) + 1, 'i' + k)), h('h3', {}, 'อุปกรณ์'), ...gear.map(k => row(FP.EQUIPS[k], S.gear.filter(g => g === k).length + S.party.filter(c => c.eq === k).length, () => S.gear.push(k), 'g' + k)));
+      body.replaceChildren(h('p', {}, `มีเงิน ${S.coins} บาท`), ...Object.entries(FP.ITEMS).filter(([, it]) => on(it)).map(([k, it]) => row(it, S.bag[k] || 0, () => S.bag[k] = (S.bag[k] || 0) + 1, 'i' + k)), h('h3', {}, 'อุปกรณ์'), ...gear.map(k => row(FP.EQUIPS[k], S.gear.filter(g => g === k).length + [...S.party, ...S.bench || []].filter(c => c.eq === k).length, () => S.gear.push(k), 'g' + k)));
       FP.UI.focus(f && FP.$(f));
     };
     const row = (it, have, buy, id) => h('div', { class: 'irow' }, h('div', {}, h('b', {}, it.name), h('span', {}, `${it.desc} · มีอยู่ ${have}`)), h('button', { id: 'buy-' + id, disabled: S.coins < it.price, onclick: () => { S.coins -= it.price; buy(); FP.sfx('up'); draw('buy-' + id); } }, `${it.price} บาท`));

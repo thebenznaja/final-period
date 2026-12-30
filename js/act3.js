@@ -38,7 +38,7 @@ FP.Lib = {
   },
 };
 FP.GOALS.unshift(
-  ['cleared3', 'จบด่าน 3 แล้ว สำรวจห้องสมุดต่อได้อิสระ'],
+  ['cleared3', () => `ด่าน 4: ${FP.S.party.some(c => c.lv >= FP.Job.LV && !c.job) ? 'ขึ้นดาดฟ้าสอบเลื่อนขั้นก่อน แล้ว' : ''}ข้ามสะพานที่ชั้น 1 อาคาร 1 ไปอาคาร 3–4`],
   ['act3', FP.Lib.goal],
 );
 FP.toAct3 = async function () {
@@ -322,5 +322,6 @@ Object.assign(FP.SCENES, words, {
 });
 /* หลังจบด่าน 3 ลุงชมพูดเรื่องใหม่ */
 const uncle = FP.SCENES.uncle;
+FP.SCENES.cart = async s => { if (!FP.S.flags.cartSeen) { FP.S.flags.cartSeen = 1; await s.narr('รถเข็นของสหกรณ์จอดอยู่ มีกระดาษแปะว่า "หยิบได้เลย หยอดเงินในกล่อง ชม"'); } s.then(() => FP.Menu.shop()); };
 FP.SCENES.uncle = async s => { if (!FP.S.flags.cleared3) return uncle(s); await s.say('uncle', FP.pick(['ครูแพรเอากุญแจไปดอกเดียว เลข 6', 'ลุงไม่ต้องลบชื่อใครแล้วนะคืนนี้ มือว่างจนแปลก', 'หลังจากนี้หลับระวังหน่อยนะลูก พวกตัวใหญ่มันเห็นเธอแล้ว'])); s.then(() => FP.Menu.shop()); };
 }

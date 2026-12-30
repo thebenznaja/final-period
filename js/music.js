@@ -15,7 +15,7 @@ FP.Music = {
   ctx() {
     if (this.A) return this.A;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
-    try { const A = FP.audio ||= new (window.AudioContext || window.webkitAudioContext)(); this.out = A.createGain(); this.out.gain.value = this.VOL; this.out.connect(A.destination); return this.A = A; } catch (e) { return null; }
+    try { const A = FP.audio ||= new (window.AudioContext || window.webkitAudioContext)(); this.out = A.createGain(); this.out.gain.value = this.VOL * (+FP.Set.music || 1); this.out.connect(A.destination); return this.A = A; } catch (e) { return null; }
   },
   async buf(k) {
     let p = this.cache.get(k); this.cache.delete(k);
@@ -34,7 +34,7 @@ FP.Music = {
     g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + (L && k !== 'battle' && k !== 'boss' && k !== 'final' ? .9 : .08));
     s.connect(g).connect(this.out); s.start(t, L ? L[0] : 0); this.cur = { s, g, k };
   },
-  duck(on) { if (this.A) this.out.gain.setTargetAtTime(this.VOL * (on ? .45 : 1), this.A.currentTime, .15); },
+  duck(on) { if (this.A) this.out.gain.setTargetAtTime(this.VOL * (+FP.Set.music || 1) * (on ? .45 : 1), this.A.currentTime, .15); },
   init() {
     setInterval(() => this.tick(), 200);
     const wake = () => { if (this.A?.state === 'suspended' && !document.hidden) this.A.resume(); this.tick(); };

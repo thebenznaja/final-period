@@ -96,9 +96,9 @@ Object.assign(FP.MAPS, {
     '#..1....2....3...#',
     '#................#',
     '#.....4....t.....#',
-    '#..s..........u..#',
+    '#..s.....v....u..#',
     '########a#########'],
-    ents: { a: door('yhall2', 'b', 'down', { label: 'ชั้น 2' }), b: door('ylast', 'a', 'up', { label: 'ห้องเรียนหลังสุด', need: 'ready6', lock: 'a5ready' }), s: { type: 'save', name: 'โซฟาห้องพักครู' }, u: { type: 'chest', item: 'balm', n: 3 }, t: sign('โต๊ะของครูแพร', 'a5teacher'), 1: { type: 'npc', who: 'rice', name: 'ข้าวหอม', scene: 'a5rice' }, 2: { type: 'npc', who: 'mai', name: 'ไม้เอก', scene: 'a5mai' }, 3: { type: 'npc', who: 'khun', name: 'ขุนพล', scene: 'a5khun' }, 4: { type: 'npc', who: 'bua', name: 'ใบบัว', scene: 'a5bua' } } },
+    ents: { v: { type: 'sign', name: 'รถเข็นสหกรณ์', scene: 'cart' }, a: door('yhall2', 'b', 'down', { label: 'ชั้น 2' }), b: door('ylast', 'a', 'up', { label: 'ห้องเรียนหลังสุด', need: 'ready6', lock: 'a5ready' }), s: { type: 'save', name: 'โซฟาห้องพักครู' }, u: { type: 'chest', item: 'balm', n: 3 }, t: sign('โต๊ะของครูแพร', 'a5teacher'), 1: { type: 'npc', who: 'rice', name: 'ข้าวหอม', scene: 'a5rice' }, 2: { type: 'npc', who: 'mai', name: 'ไม้เอก', scene: 'a5mai' }, 3: { type: 'npc', who: 'khun', name: 'ขุนพล', scene: 'a5khun' }, 4: { type: 'npc', who: 'bua', name: 'ใบบัว', scene: 'a5bua' } } },
   ylast: { name: 'ห้องเรียนหลังสุด', lv: 19, floor: 3, theme: 'room', night: 0, bg: 'bg_last', rows: [
     '##################',
     '#..BBBBBBBB.....P#',
