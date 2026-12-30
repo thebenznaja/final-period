@@ -33,3 +33,6 @@ node art/build.js && python3 art/pack.py
 - เพลงทั้งหมดเป็น CC0 จาก OpenGameArt: Juhani Junkala (SubspaceAudio), CleytonKauffman, MintoDog, RandomMind, Robin Lamb
 - ตัวละคร มอนสเตอร์ และฉากส่วนใหญ่สร้างด้วย ChatGPT ท่าเดินด้านข้างและด้านหลังสร้างด้วย FLUX.2 klein 4B จากภาพต้นแบบเดิม
 - เวทอัญเชิญบางท่าอ้างอิงบุคคลจริง ควรขออนุญาตหรือเปลี่ยนชื่อและหน้าตาก่อนเปิดให้คนทั่วไปเล่น
+
+## บรีฟภาพรอบใหม่
+[docs/astra/README.md](docs/astra/README.md): บุคคลอัญเชิญ หน้าตอนร่ายเวท ของในสกิล และตารางไว้ปรับสกิลทุกท่า
