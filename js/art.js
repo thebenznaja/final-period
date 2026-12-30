@@ -67,6 +67,7 @@ FP.Art = {
   pose(img, who, p, b) { const [src, m] = FP.poseSrc(who, p, b); img.src = src; img.dataset.pose = (b ? 'b-' : '') + p; img.style.cssText = `--iw:${Math.max(.7, FP.POSE[who].idle[0])};--w:${m[0]};--h:${m[1]};--c:${m[2]}`; return img; },
   /* คืน <img> ถ้ามีภาพจริง ไม่งั้นคืนกล่องแทนพร้อมชื่อ */
   el(id, label, full) {
+    if (id === 'port_bua' && FP.ART_READY.port_bua_free && FP.S && (f => f.buaFree || f.buaHome || f.cleared4)(FP.S.flags)) id = 'port_bua_free'; // ริบบิ้นหลุดแล้ว
     if (FP.ART_READY[id]) return FP.h('img', { class: 'art', 'data-id': id, draggable: 'false', src: 'assets/' + FP.ART_READY[id], alt: label || FP.ART[id]?.name || '' });
     const a = FP.ART[id];
     return FP.h('div', { class: 'ph ph-' + (a ? a.g : 'x'), 'data-id': id }, FP.h('b', {}, label || a?.name || id), full && a ? FP.h('span', {}, a.desc) : null);

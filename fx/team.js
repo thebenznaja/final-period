@@ -15,7 +15,7 @@ FP.TEAMSK = [...[0, 1].flatMap(old => [[2, 'tag'], [3, 'av3'], [4, 'av4'], [5, '
 const RELIC = { pe: [['fx_fist', PI], ['fx_basketball', null]], arts: [['fx_verse_sword', PI], ['fx_masks', null]], sci: [['fx_flask', null], ['fx_magnet', null]], med: [['fx_syringe', PI / 2], ['fx_scalpel', PI]], eng: [['fx_drill', PI], ['fx_hook', null]], music: [['fx_guitar', -2.3], ['fx_bell', null]] };
 const TITAN = { pe: [['fx_fist', 'punch'], ['fx_basketball', 'meteor']], arts: [['fx_dragon', 'fly'], ['fx_dict_open', 'rise']], sci: [['fx_rex', 'run'], ['fx_virus', 'meteor']], med: [['fx_snake', 'rise'], ['fx_ambulance', 'run']], eng: [['fx_robot', 'drop'], ['fx_drone', 'fly']], music: [['fx_speaker_wall', 'rise'], ['fx_guitar', 'meteor']] };
 const own = (T, F) => F.map((f, i) => T[f][F.slice(0, i).filter(x => x === f).length % T[f].length]);
-FP.teamObjs = (id, F) => id.endsWith('0') ? [] : id === 'av5' ? ['fx_bell'] : id === 'tag' ? ['fx_fist'] : [...new Set(own(id === 'av3' ? RELIC : TITAN, F).map(x => x[0])), ...(id === 'av4' ? ['fx_clock', 'fx_bell'] : [])];
+FP.teamObjs = (id, F) => id.endsWith('0') ? [] : id === 'av5' ? ['fx_bell', 'av5_cut'] : id === 'tag' ? ['fx_fist'] : [...new Set(own(id === 'av3' ? RELIC : TITAN, F).map(x => x[0])), ...(id === 'av4' ? ['fx_clock', 'fx_bell'] : [])];
 
 /* ---------- ตัวช่วยของฉากเต็มจอ ---------- */
 const shot = (S, d, dur, draw) => S.top(dur, (c, p, t) => { c.save(); c.beginPath(); c.rect(0, 0, S.W, S.H); c.clip(); draw(c, p, t); c.restore(); }, d);

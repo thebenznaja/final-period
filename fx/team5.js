@@ -2,7 +2,7 @@
    แสงห้าสายต่อกันเป็นดาวห้าแฉก กริ่งใบที่หกหล่นลงกลางดาว เข็มเดินถึง 15:30 แล้วเช้าก็มาถึง */
 'use strict';
 {
-const D = FP.FXD, E = FP.FXE, { clamp, lerp, rnd, pick, TAU, FAC } = FP.FXU, { add, cracks, rays } = FP.FXH, { shot, add2, grad, jolt, man, face, slam, starry, party } = FP.FXT, GD = '#ffcf6a', PI = Math.PI;
+const D = FP.FXD, E = FP.FXE, { clamp, lerp, rnd, pick, TAU, FAC, Img } = FP.FXU, { add, cracks, rays } = FP.FXH, { shot, add2, grad, jolt, man, face, slam, starry, party } = FP.FXT, GD = '#ffcf6a', PI = Math.PI;
 const COL = { hero: '#ffb24d', rice: '#ff6f7d', mai: '#36c9a8', khun: '#5b93ff', bua: '#b98cff' };
 add('av5', { bg: 'bg_hallbig', foes: 3, own: 1, ports: 1, chant: '', idea: 'ใบรายชื่อยักษ์คลี่ลงจากฟ้า ขานชื่อครบห้าคน ทุกคนเหวี่ยงกริ่งของตัวเอง ต่อเป็นดาวห้าแฉก แล้วกริ่งใบที่หกหล่นลงมาพาเช้ามาถึง', dur: 13.2, cut: 5.2, peak: 10.7, dark: .8, dcol: '#0c0620', run(S) {
   S.tw(.12, p => S.box = 1 - p); const { W, H, u, team, foes, mid, fl } = S, tall = H > W, n = team.length, F = team.map((m, i) => S.facs?.[i] || FP.FXSHOW?.fac[m.name] || 'pe'), C = team.map(m => COL[m.name] || GD), nm = m => FP.CHARS?.[m.name]?.name || { hero: 'ต้นหน', rice: 'ข้าวหอม', mai: 'ไม้เอก', khun: 'ขุนพล', bua: 'ใบบัว' }[m.name], d = S.short ? 0 : 5.2, x = mid.x;
@@ -21,6 +21,12 @@ add('av5', { bg: 'bg_hallbig', foes: 3, own: 1, ports: 1, chant: '', idea: 'ใ�
     S.at(0, () => S.snd('whoosh', 1.2)); team.forEach((_, i) => S.at(.62 + i * .46, () => { S.snd('drum', 1.2, .8 + i * .1); S.snd('cut', .7, .9 + i * .08); }));
     /* 3.4–5.2 ห้าคนกระโดดลงมายืนหน้าดวงอาทิตย์ขึ้น */
     shot(S, 3.4, 1.8, (c, p, t) => {
+      const im = Img['assets/av5_cut.webp']?.i;
+      if (im && n > 4) { /* ภาพทั้งห้าคน: จอแนวตั้งแพนจากซ้ายไปขวา */
+        const z = lerp(1.14, 1.02, E.out5(clamp(p * 1.5))), k = Math.max(W / im.width, H / im.height) * z, w = im.width * k, h = im.height * k, fx = tall ? lerp(.17, .82, E.inout ? E.inout(p) : p * p * (3 - 2 * p)) : .5; jolt(c, t, 0, 26);
+        D.img(c, im, clamp(W / 2 + (.5 - fx) * w, W - w / 2, w / 2), H / 2, w, h); add2(c, () => D.glow(c, clamp(W / 2 + (.5 - fx) * w, W - w / 2, w / 2) - w * .455, H / 2 - h * .195, H * .4, '#ffe2a0', .5 + .2 * Math.sin(t * 5)));
+        if (t > .55) { slam(c, S, 'AVENGERS', H * (tall ? .76 : .72), 170, t - .55, '#ffffff', '#ff5f7a'); slam(c, S, 'ทุกคนในรายชื่อ', H * (tall ? .85 : .88), 92, t - .8, '#fff4c8', GD, .84); } const o = 1 - clamp(t * 4); if (o > 0) { c.globalAlpha = o; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } return;
+      }
       grad(c, S, [[0, '#1d1450'], [.5, '#c04a78'], [1, '#ffc46a']]); jolt(c, t, .42, 28); const sy = H * lerp(.95, .6, E.out3(p)); add2(c, () => { D.glow(c, W / 2, sy, H * .5, '#ffe2a0', 1); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + t * .2; D.poly(c, [[W / 2, sy], [W / 2 + Math.cos(a) * W * 1.3, sy + Math.sin(a) * W * 1.3], [W / 2 + Math.cos(a + .07) * W * 1.3, sy + Math.sin(a + .07) * W * 1.3]], '#ffd98a', .22); } });
       c.fillStyle = '#160a26'; for (let i = 0; i < 6; i++) { const bw = W / 7, X = W * (i + .5) / 6 - bw / 2, bh = H * (.2 + (i * 37 % 5) * .035); c.fillRect(X, H * .82 - bh, bw, bh + H * .2); } c.fillRect(0, H * .8, W, H * .2);
       const h = H * (tall ? .32 : .58); [3, 1, 0, 2, 4].forEach((k, s) => { if (k >= n) return; const q = E.out5(clamp(t * 2.6 - Math.abs(s - 2) * .16)), X = W * (tall ? .13 + s * .185 : .16 + s * .17); man(c, team[k].name, k ? 'charge' : 'cast', X, H * .97 - (1 - q) * H * .8 + Math.abs(s - 2) * 10, h * (k ? .92 : 1.08), { aura: C[k] }); });
