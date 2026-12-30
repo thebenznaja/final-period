@@ -1,7 +1,7 @@
 /* ตรวจแต้มสกิล แต้มสเตตัส การแปลงเซฟเก่า และท่ารวมทีม: node tests/grow.test.js */
 const FP = require('./load')(), C = FP.Char; let bad = 0; const is = (n, ok, x = '') => { if (!ok) bad++; console.log(ok ? 'ผ่าน' : 'ไม่ผ่าน', n, x); };
 const F = Object.keys(FP.FACULTIES), find = (c, id) => C.tree(c.fac).find(s => s.id === id);
-is('ทุกคณะมี 12 สกิลและ 3 สกิลช่วยตอบ ไม่ซ้ำ', F.every(f => FP.FACULTIES[f].skills.length === 11 && C.tree(f).length === 15) && new Set(F.flatMap(f => C.tree(f).map(s => s.id))).size === 90);
+is('ทุกคณะมี 16 สกิลและ 3 สกิลช่วยตอบ ไม่ซ้ำ', F.every(f => FP.FACULTIES[f].skills.length === 15 && C.tree(f).length === 19) && new Set(F.flatMap(f => C.tree(f).map(s => s.id))).size === 114);
 is('ทุกคณะมีท่าโจมตีอย่างน้อย 6 ท่า', F.every(f => [FP.FACULTIES[f].core, ...FP.FACULTIES[f].skills].filter(s => s.k === 'phys' || s.k === 'mag').length >= 6), F.map(f => f + ':' + [FP.FACULTIES[f].core, ...FP.FACULTIES[f].skills].filter(s => s.k === 'phys' || s.k === 'mag').length).join(' '));
 let c = C.make('hero', 'h', 'pe'); is('เริ่มมี 2 แต้มสกิล ไม่มีแต้มสเตตัส ใช้ได้แค่ท่าประจำคณะ', C.sp(c) === 2 && C.pts(c) === 0 && C.skills(c).length === 1 && C.assists(c).length === 1);
 is('เรียนท่าของทั้งสองสายเดิมได้', C.learn(c, find(c, 'pe1')) && C.learn(c, find(c, 'pe4')) && C.sp(c) === 0 && C.skills(c).length === 3);

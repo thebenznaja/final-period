@@ -2,7 +2,7 @@
 'use strict';
 {
 const D = FP.FXD, E = FP.FXE, { clamp, lerp, rnd, pick, TAU, FAC, PAT, ecg, speed, text, icon, Img, tinted } = FP.FXU, P = FP.FxStage.prototype;
-const EYE = { hero: [.41, .317], rice: [.405, .273], mai: [.40, .296], khun: [.38, .225] }; FP.FXEYE = EYE;
+const EYE = { hero: [.41, .317], rice: [.405, .273], mai: [.40, .296], khun: [.38, .225], bua: [.5, .3] }; FP.FXEYE = EYE;
 const fitText = (c, s, x, y, size, max, c1, c2, a, r, o) => { const t = text(s, size, c1, c2, o), k = Math.min(1, max / (t.width - size * .9)); D.img(c, t, x, y, t.width * k, t.height * k, r, a); };
 
 /* ของประจำคณะที่ลอยออกมาตอนรวมพลัง */
@@ -20,7 +20,7 @@ const portrait = (c, S, F, x, y, h, t, a = 1) => { const im = Img[S.port].i, w =
 const bandIn = (p, a = .13, b = .86) => p < a ? E.out5(p / a) : p > b ? 1 - E.in3((p - b) / (1 - b)) : 1;
 
 P.cutBand = function (F, sk, spec, d, big) {
-  const { W, H } = this, tall = H > W, bh = H * (tall ? (big ? .46 : .38) : big ? .66 : .54), [ex, ey] = EYE[this.who];
+  const { W, H } = this, tall = H > W, bh = H * (tall ? (big ? .46 : .38) : big ? .66 : .54), [ex, ey] = this.eye;
   this.top(d, (c, p, t) => {
     const q = bandIn(p), out = p > .86; c.save(); c.globalAlpha = .55 * q; c.fillStyle = '#05020c'; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
     c.translate(W / 2 + (out ? -1 : 1) * (1 - q) * W * 1.3, H * (tall ? .42 : .49)); c.rotate(-.085); c.save();
@@ -39,7 +39,7 @@ P.cutBand = function (F, sk, spec, d, big) {
 };
 /* ท่าไม้ตาย: แถบดวงตา แล้วระเบิดเป็นเต็มจอ */
 P.cutFull = function (F, sk, spec, d1, d2) {
-  const { W, H } = this, tall = H > W, [ex, ey] = EYE[this.who];
+  const { W, H } = this, tall = H > W, [ex, ey] = this.eye;
   this.top(d1, (c, p, t) => {
     const q = E.out5(clamp(p * 5)), bh = H * .2 * q * (p > .85 ? 1 + (p - .85) * 26 : 1); c.fillStyle = '#05020c'; c.globalAlpha = .82; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.beginPath(); c.rect(0, H / 2 - bh / 2, W, bh); c.clip();
     const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, F.col); g.addColorStop(.5, F.deep); g.addColorStop(1, F.col); c.fillStyle = g; c.fillRect(0, 0, W, H); speed(c, W, H, t, F.hi, 30, 1);
@@ -58,6 +58,8 @@ P.cutFull = function (F, sk, spec, d1, d2) {
   }, d1);
   this.at(d1 + .3, () => { this.shake(16, .35); this.snd('hit'); });
 };
+/* ฉากประจำคณะ (assets/skbg_*) ใช้แค่สองท่าแรงสุดของคณะ เพื่อให้ท่าอื่นไม่ซ้ำกัน */
+FP.skBg = s => { const m = /^(pe|ar|sc|md|en|mu)(11|23)$/.exec(s.id); return m && 'skbg_' + { pe: 'pe', ar: 'arts', sc: 'sci', md: 'med', en: 'eng', mu: 'music' }[m[1]]; };
 /* จัดคิวทั้งท่า คืนความยาวรวม (วินาที)  mode: full = เต็ม, short = แบบสั้นสำหรับครั้งต่อ ๆ ไป */
 P.script = function (sk, spec, mode = 'full') {
   const F = FAC[sk.fac], dur = spec.dur - (mode === 'full' ? 0 : spec.cut || 0), own = !!spec.own, tier = sk.summon ? 2 : sk.lv >= 5 ? 3 : sk.lv >= 3 ? 2 : 1, full = mode === 'full', T = full ? .5 + tier * .2 : .35, me = this.me; this.sk = sk; this.tier = tier; this.short = !full;
@@ -65,14 +67,15 @@ P.script = function (sk, spec, mode = 'full') {
   this.tw(.25, p => this.box = p); this.dark(.6, F.deep, .3); this.to(me.cx, me.cy - 10, full ? 1.6 : 1.2, full ? .55 : .3, 'out3'); this.snd('charge', .8);
   this.pose(me, 'charge'); this.tw(T, p => { me.aa = p; me.oy = -16 * p * this.u; }, 'out3');
   const C = full && !own ? (tier === 3 ? .75 + 1.75 : tier === 2 ? 1.5 : 1.3) : 0, go = T + C;
-  this.backG(go + .5, (c, p, t) => { const q = E.back(clamp(t * 2.4)), a = clamp((go + .5 - t) * 3); D.sigil(c, sk.fac, me.x, me.y - 6, 185 * this.u * q, t * 1.3, .3, a); D.glow(c, me.x, me.y, 120 * this.u * q, F.col, .55 * a, .3); });
-  if (tier > 1) this.backG(T + .2, (c, p, t) => D.sigil(c, sk.fac, me.cx, me.cy, 190 * this.u * E.back(clamp(t * 1.8)), -t * 1.1, 1, .7));
+  if (!spec.nosig) this.backG(go + .5, (c, p, t) => { const q = E.back(clamp(t * 2.4)), a = clamp((go + .5 - t) * 3); D.sigil(c, sk.fac, me.x, me.y - 6, 185 * this.u * q, t * 1.3, .3, a); D.glow(c, me.x, me.y, 120 * this.u * q, F.col, .55 * a, .3); });
+  if (tier > 1 && !spec.nosig) this.backG(T + .2, (c, p, t) => D.sigil(c, sk.fac, me.cx, me.cy, 190 * this.u * E.back(clamp(t * 1.8)), -t * 1.1, 1, .7));
   this.emit(T, 60, () => { const a = rnd(TAU), r = rnd(190, 330) * this.u, k = rnd(.35, .55); this.p({ x: me.cx + Math.cos(a) * r, y: me.cy + Math.sin(a) * r, vx: -Math.cos(a) * r / k, vy: -Math.sin(a) * r / k, tex: 'trace_06', asp: .16, rot: a + Math.PI / 2, col: pick([F.col, F.hi]), s0: 80 * this.u, s1: 20, life: k }); });
   AURA[sk.fac](this, T);
   if (own) ; else if (full) this.at(T - .1, () => { if (tier === 3) { this.snd('whoosh'); this.cutFull(F, sk, spec, .85, 1.75); } else { this.snd('cut'); this.cutBand(F, sk, spec, C + .15, tier === 2); } });
   else this.at(.1, () => this.top(1.1, (c, p) => { const { W, H } = this, q = bandIn(p, .2, .75), y = H * .16; c.globalAlpha = q; c.fillStyle = F.deep; c.save(); c.translate(W / 2, y); c.rotate(-.03); c.fillRect(-W * q, -38, W * 2 * q, 76); c.fillStyle = F.hi; c.fillRect(-W * q, -41, W * 2 * q, 4); c.fillRect(-W * q, 37, W * 2 * q, 4); fitText(c, sk.name, 0, 0, 56, W * .9, '#fff', F.hi, q, 0); c.restore(); }));
   this.at(go, () => { this.star(me.cx, me.cy, 300, F.hi, .3); this.tw(.5, p => me.aa = 1 - p); this.tw(.1, p => me.oy = -16 * (1 - p) * this.u); this.dark(spec.dark ?? .5, spec.dcol || F.deep, .25); this.home(.35); this.pose(me, 'cast', spec.hold || Math.min(1.5, dur * .5)); spec.run(this, F); });
   this.at(go + dur - .35, () => { this.dark(0, null, .35); this.tw(.35, p => this.box = Math.min(this.box, 1 - p)); });
+  if (this.bg2) { this.at(own ? Math.max(.4, go - .1) : go, () => { this.flash(F.hi, .35, .3); this.tw(.5, p => this.bgA = p, 'out3'); }); this.at(go + dur - .4, () => this.tw(.35, p => this.bgA = 1 - p)); }
   this.endT = go + dur; this.peakT = go + (spec.peak ?? spec.dur * .55) - (spec.dur - dur); return this.endT;
 };
 }

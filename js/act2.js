@@ -19,7 +19,7 @@ FP.Fest = {
   back() { const f = FP.S.flags; if (['Rice', 'Mai', 'Khun'].every(k => f['back' + k] || !this.has(k.toLowerCase()))) f.friendsBack = 1; },
 };
 FP.GOALS.unshift(
-  ['cleared2', 'จบด่าน 2 แล้ว เดินเล่นในงานต่อได้อิสระ'],
+  ['cleared2', () => `ด่าน 3: ${FP.S.party.some(c => c.lv >= FP.Job.LV && !c.job) ? 'ขึ้นดาดฟ้าสอบเลื่อนขั้นก่อน แล้ว' : ''}ข้ามสะพานที่ชั้น 1 อาคาร 1 ไปอาคาร 2`],
   ['kingWon', 'ขึ้นเวทีไปหาพิธีกรหน้ากากยิ้ม'],
   ['kingReady', 'เข้าเวทีใหญ่ ทางขวาของลานโคมไฟ'],
   ['friendsBack', FP.Fest.goal],
